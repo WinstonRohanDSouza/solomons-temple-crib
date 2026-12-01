@@ -2708,6 +2708,10 @@ var PRESETS = {
   top:         { t: [16, Y2 + 4, 4],      r: 230, th: 0.02, ph: 0.16 }
 };
 
+var PRESET_INFO = {
+  crib: "crib_0", oracle: "oracle", nave: "hall", porch: "porch",
+  altar: "altar", sea: "sea", gates: "lowerTerrace", chambers: "sideChambers"
+};
 function goPreset(name) {
   var p = PRESETS[name]; if (!p) return;
   goalTarget.set(p.t[0], p.t[1], p.t[2]);
@@ -2715,9 +2719,13 @@ function goPreset(name) {
   document.querySelectorAll(".cam-btn").forEach(function(b){
     b.classList.toggle("active", b.getAttribute("data-preset") === name);
   });
+  if (PRESET_INFO[name] && INFO[PRESET_INFO[name]]) {
+    state.lockedKey = PRESET_INFO[name];
+    renderInspector(state.lockedKey, true);
+  }
 }
 
-var dragMode = 0, prevX = 0, prevY = 0, moved = false;
+var dragMode = 0, prevX = 0, prevY = 0, downX = 0, downY = 0, moved = false;
 var navMode = "rotate";
 var spaceDown = false, activeKeys = {}, activeHoldMove = null;
 var dom = renderer.domElement;
@@ -2744,19 +2752,19 @@ dom.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 dom.addEventListener("pointerdown", function(e){
   var wantsPan = (navMode === "move" || e.button === 2 || e.button === 1 || e.shiftKey || spaceDown);
   dragMode = wantsPan ? 2 : 1;
-  prevX = e.clientX; prevY = e.clientY; moved = false;
+  downX = prevX = e.clientX; downY = prevY = e.clientY; moved = false;
 });
 window.addEventListener("pointerup", function(){ dragMode = 0; activeHoldMove = null; });
 window.addEventListener("pointermove", function(e){
   if (dragMode === 1) {
     var dx = e.clientX - prevX, dy = e.clientY - prevY;
-    if (Math.hypot(dx, dy) > 3) moved = true;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) moved = true;
     goalSph.theta -= dx * 0.0065;
     goalSph.phi = Math.max(0.06, Math.min(2.55, goalSph.phi - dy * 0.0055));
     prevX = e.clientX; prevY = e.clientY;
   } else if (dragMode === 2) {
     var dx2 = e.clientX - prevX, dy2 = e.clientY - prevY;
-    if (Math.hypot(dx2, dy2) > 3) moved = true;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) moved = true;
     var spd = goalSph.radius * 0.00145;
     panRelative(-dx2 * spd, 0, dy2 * spd * 0.85);
     prevX = e.clientX; prevY = e.clientY;
@@ -2829,7 +2837,7 @@ document.querySelectorAll(".mv-btn").forEach(function(btn){
 var raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
 var tooltip = document.getElementById("tooltip"), hoveredKey = null;
 
-function renderInspector(key) {
+function renderInspector(key, pulse) {
   var it = INFO[key] || INFO.oracle;
   document.getElementById("infoTag").textContent = it.tag;
   document.getElementById("infoTitle").textContent = it.name;
@@ -2840,7 +2848,16 @@ function renderInspector(key) {
     '<div class="dim-row"><span>Level</span><span>' + it.level + '</span></div>' +
     '<div class="dim-row"><span>Biblical Cubits</span><span>' + fmtCubits(it.cubits) + '</span></div>' +
     '<div class="dim-row"><span>Full Biblical Size</span><span>' + fmtDimSummary(it.cubits, false) + '</span></div>' +
-    '<div class="dim-row"><span>Church Build (1:' + state.scale + ')</span><span>' + fmtDimSummary(it.cubits, true) + '</span></div>';
+    '<div class="dim-row"><span>Temple Build (1:' + state.scale + ')</span><span>' + fmtDimSummary(it.cubits, true) + '</span></div>';
+  if (pulse) {
+    var rp = document.getElementById("rightPanel");
+    var rb = rp && rp.querySelector(".d-body");
+    if (rb) rb.scrollTop = 0;
+    if (rp) {
+      rp.style.borderColor = "#f6cf70";
+      setTimeout(function(){ rp.style.borderColor = ""; }, 420);
+    }
+  }
 }
 
 function updateScaleSummary() {
@@ -2853,18 +2870,23 @@ function updateScaleSummary() {
   refreshDimLabels();
 }
 
-dom.addEventListener("pointermove", function(e){
-  if (dragMode !== 0) { tooltip.style.display = "none"; return; }
+function pickInfoKeyAt(e) {
   var r = dom.getBoundingClientRect();
   mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
   mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
-  var hits = raycaster.intersectObjects(pickables, false), hitKey = null;
+  var hits = raycaster.intersectObjects(pickables, false);
   for (var i = 0; i < hits.length; i++) {
     var o = hits[i].object, vis = true, p = o;
     while (p) { if (!p.visible) { vis = false; break; } p = p.parent; }
-    if (vis && o.userData.infoKey) { hitKey = o.userData.infoKey; break; }
+    if (vis && o.userData.infoKey && INFO[o.userData.infoKey]) return o.userData.infoKey;
   }
+  return null;
+}
+
+dom.addEventListener("pointermove", function(e){
+  if (dragMode !== 0) { tooltip.style.display = "none"; return; }
+  var hitKey = pickInfoKeyAt(e);
   hoveredKey = hitKey;
   if (hitKey && INFO[hitKey]) {
     var it = INFO[hitKey];
@@ -2879,8 +2901,13 @@ dom.addEventListener("pointermove", function(e){
   }
 });
 
-dom.addEventListener("click", function(){
-  if (!moved && hoveredKey && INFO[hoveredKey]) { state.lockedKey = hoveredKey; renderInspector(hoveredKey); }
+dom.addEventListener("click", function(e){
+  if (moved) return;
+  var hitKey = pickInfoKeyAt(e) || hoveredKey;
+  if (hitKey && INFO[hitKey]) {
+    state.lockedKey = hitKey;
+    renderInspector(hitKey, true);
+  }
 });
 
 document.getElementById("dimsBtn").addEventListener("click", function(){
