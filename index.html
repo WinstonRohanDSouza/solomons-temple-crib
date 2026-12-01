@@ -1,0 +1,3061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>King Solomon's Temple — Karwar Diocese Golden Jubilee Crib (NRSV-CE)</title>
+<style>
+:root{
+  --panel:rgba(28,22,16,.88);
+  --line:rgba(216,174,98,.34);
+  --gold:#e4b962;
+  --gold-soft:rgba(228,185,98,.15);
+  --paper:#f8f1e4;
+  --muted:#cbb99a;
+  --serif:"Palatino Linotype","Book Antiqua",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#f4eee0;color:var(--paper);font-family:var(--sans);overflow:hidden;user-select:none}
+#canvasWrap{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas.pan-mode{cursor:move}
+
+#topBar{
+  position:fixed;top:12px;left:12px;right:12px;z-index:20;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;
+}
+.brand{
+  pointer-events:auto;background:var(--panel);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:12px;padding:9px 14px;
+  box-shadow:0 8px 24px rgba(32,22,10,.22);
+}
+.brand h1{margin:0;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.03em;color:var(--gold)}
+.brand .sub{font-size:11px;color:var(--muted);margin-top:2px}
+.top-actions{pointer-events:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+
+.pill{
+  background:var(--panel);backdrop-filter:blur(8px);
+  border:1px solid var(--line);color:var(--paper);border-radius:999px;
+  padding:7px 13px;font-size:12px;cursor:pointer;transition:.16s;
+  display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 14px rgba(32,22,10,.18);
+}
+.pill:hover{border-color:var(--gold);color:var(--gold)}
+.pill.active{background:var(--gold);color:#221606;border-color:var(--gold);font-weight:600}
+
+#compass{
+  width:42px;height:42px;border-radius:50%;background:var(--panel);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+  position:relative;box-shadow:0 4px 14px rgba(32,22,10,.2);pointer-events:auto;
+}
+#compassNeedle{width:2px;height:22px;background:linear-gradient(to top,#8a7450 50%,#d95238 50%);border-radius:2px}
+#compass::after{content:"N";position:absolute;top:2px;font-size:8px;font-weight:700;color:var(--gold)}
+
+.drawer{
+  position:fixed;top:70px;bottom:94px;z-index:18;width:270px;
+  background:var(--panel);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 12px 30px rgba(32,22,10,.25);
+  display:flex;flex-direction:column;overflow:hidden;transition:transform .24s ease;
+}
+#leftPanel{left:12px}
+#rightPanel{right:12px;width:296px}
+.drawer.collapsed-left{transform:translateX(-290px)}
+.drawer.collapsed-right{transform:translateX(316px)}
+.d-head{
+  padding:10px 13px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;background:rgba(16,11,6,.45);
+}
+.d-head h2{margin:0;font-family:var(--serif);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.d-body{padding:11px 13px;overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sec-title{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.sec-title:first-child{margin-top:0}
+
+.layer-list{display:flex;flex-direction:column;gap:5px}
+.layer-btn{
+  width:100%;text-align:left;background:rgba(255,248,232,.04);
+  border:1px solid var(--line);color:var(--paper);border-radius:8px;
+  padding:7px 9px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.15s;
+}
+.layer-btn:hover{border-color:var(--gold);background:rgba(228,185,98,.1)}
+.layer-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex:0 0 auto}
+.layer-btn[aria-pressed="false"]{opacity:.52}
+.layer-btn[aria-pressed="false"] .dot{background:transparent;border:1.5px solid var(--muted)}
+
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+select{
+  width:100%;background:rgba(16,11,6,.65);border:1px solid var(--line);color:var(--paper);
+  border-radius:7px;padding:6px 8px;font-size:12px;
+}
+.scale-box{
+  margin-top:8px;padding:8px 10px;border-radius:8px;
+  background:var(--gold-soft);border:1px solid rgba(228,185,98,.32);font-size:11.5px;line-height:1.45;
+}
+.scale-box b{color:var(--gold)}
+
+.info-tag{
+  display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;
+  background:var(--gold-soft);color:var(--gold);border:1px solid rgba(228,185,98,.3);
+  margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;
+}
+#infoTitle{margin:0 0 4px;font-family:var(--serif);font-size:16.5px;color:var(--gold)}
+#infoVerse{font-size:11.5px;color:#e6cf9f;font-style:italic;margin-bottom:8px}
+#infoDesc{font-size:12.5px;line-height:1.5;color:var(--paper);margin:0 0 10px}
+.dim-card{background:rgba(14,10,6,.55);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:9px;font-size:12px}
+.dim-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(228,185,98,.16)}
+.dim-row:last-child{border-bottom:none}
+.dim-row span:first-child{color:var(--muted)}
+.dim-row span:last-child{color:var(--gold);font-weight:600;text-align:right}
+.note-box{
+  font-size:11.5px;line-height:1.45;color:#e5d7be;
+  background:rgba(228,185,98,.08);border-left:2.5px solid var(--gold);padding:7px 9px;border-radius:0 7px 7px 0;
+}
+
+#movePad{
+  position:fixed;left:50%;bottom:50px;transform:translateX(-50%);z-index:21;
+  display:flex;align-items:center;gap:4px;padding:4px 9px;
+  background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);
+  border-radius:999px;box-shadow:0 6px 18px rgba(32,22,10,.25);white-space:nowrap;
+}
+.mv-btn{
+  background:rgba(255,248,232,.07);border:1px solid var(--line);color:var(--paper);
+  border-radius:999px;height:27px;min-width:28px;padding:0 8px;font-size:11.5px;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.12s;
+}
+.mv-btn:hover,.mv-btn:active{background:var(--gold);color:#201505;border-color:var(--gold);font-weight:700}
+.mv-sep{width:1px;height:17px;background:var(--line);margin:0 2px}
+
+#bottomBar{
+  position:fixed;left:12px;right:12px;bottom:10px;z-index:20;
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none;
+}
+.cam-btn{
+  pointer-events:auto;background:var(--panel);backdrop-filter:blur(8px);
+  border:1px solid var(--line);color:var(--paper);border-radius:999px;
+  padding:6px 12px;font-size:11.5px;cursor:pointer;transition:.15s;box-shadow:0 4px 12px rgba(32,22,10,.2);
+}
+.cam-btn:hover{border-color:var(--gold);color:var(--gold)}
+.cam-btn.active{background:var(--gold);color:#201505;border-color:var(--gold);font-weight:600}
+
+#tooltip{
+  position:fixed;z-index:30;pointer-events:none;display:none;
+  max-width:295px;background:rgba(24,17,10,.94);
+  border:1px solid var(--gold);border-radius:10px;padding:8px 11px;box-shadow:0 10px 26px rgba(10,6,2,.45);
+}
+#tooltip .tt-name{font-family:var(--serif);font-size:13.5px;font-weight:700;color:var(--gold)}
+#tooltip .tt-verse{font-size:10.5px;color:#dcc79d;margin-top:1px}
+#tooltip .tt-dim{font-size:11.5px;color:var(--paper);margin-top:4px;font-weight:600}
+#tooltip .tt-hint{font-size:10px;color:var(--muted);margin-top:3px}
+
+#modalWrap,#conceptModalWrap{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:rgba(12,8,4,.75);backdrop-filter:blur(6px);padding:20px;
+}
+#modal,#conceptModal{
+  width:min(960px,96vw);max-height:88vh;background:#1d150e;
+  border:1px solid var(--gold);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;
+}
+#conceptModal{width:min(840px,96vw)}
+.m-head{padding:13px 18px;border-bottom:1px solid var(--line);background:#150f09;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.m-head h3{margin:0;font-family:var(--serif);color:var(--gold);font-size:17px}
+.m-body{padding:16px 18px;overflow-y:auto}
+.spec-table{width:100%;border-collapse:collapse;font-size:12px}
+.spec-table th,.spec-table td{border-bottom:1px solid rgba(228,185,98,.2);padding:7px 8px;text-align:left;vertical-align:top}
+.spec-table th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.05em;background:rgba(228,185,98,.08)}
+.m-foot{padding:11px 18px;border-top:1px solid var(--line);background:#150f09;display:flex;justify-content:flex-end;gap:8px}
+.concept-lead{font-size:13.5px;line-height:1.65;color:var(--paper);margin:0 0 14px;padding:12px 14px;background:rgba(228,185,98,.08);border-left:3px solid var(--gold);border-radius:0 10px 10px 0}
+.concept-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.concept-item{background:rgba(14,10,6,.55);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.concept-item h4{margin:0 0 5px;font-family:var(--serif);font-size:14.5px;color:var(--gold);display:flex;align-items:center;gap:8px}
+.concept-item p{margin:0;font-size:12.8px;line-height:1.6;color:#f1e6d2}
+.concept-verse{color:#dec48c;font-style:italic;font-size:11.8px}
+.concept-foot-note{margin-top:13px;padding:10px 14px;border-radius:9px;background:rgba(228,185,98,.1);border:1px solid rgba(228,185,98,.32);font-size:12.2px;line-height:1.55;color:#e8d9be}
+
+#fallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:28px;text-align:center;background:#1d150e;color:var(--paper);z-index:100}
+
+@media print{
+  body{background:#fff;color:#111;overflow:visible}
+  #canvasWrap,#topBar,#leftPanel,#rightPanel,#movePad,#bottomBar,#tooltip{display:none!important}
+  body:not(.printing-concept) #conceptModalWrap{display:none!important}
+  body.printing-concept #modalWrap{display:none!important}
+  #modalWrap,#conceptModalWrap{position:static;background:#fff;padding:0}
+  body:not(.printing-concept) #modalWrap{display:block!important}
+  body.printing-concept #conceptModalWrap{display:block!important}
+  #modal,#conceptModal{border:none;max-height:none;width:100%;background:#fff;color:#111}
+  .m-head,.m-foot{background:#fff;border-color:#ccc}
+  .m-head h3,.spec-table th,.concept-item h4{color:#222}
+  .m-foot{display:none}
+  .spec-table td,.spec-table th,.concept-item,.concept-lead,.concept-foot-note{border-color:#ccc;color:#111;background:#fff}
+  .concept-item p,.concept-verse{color:#222}
+}
+</style>
+</head>
+<body>
+<div id="canvasWrap"></div>
+<div id="fallback">
+  <div>
+    <h2 style="font-family:Georgia,serif;color:#e4b962">Three.js Library Not Found</h2>
+    <p>Please keep <b>three.min.js</b> in the same folder as <b>solomons-temple-crib-3d.html</b> and reload.</p>
+  </div>
+</div>
+
+<div id="topBar">
+  <div class="brand">
+    <h1>King Solomon's Temple — Karwar Diocese Golden Jubilee Crib</h1>
+    <div class="sub">50 Years (1976&ndash;2026) &bull; Catholic Bible NRSV-CE Dimensions (1 Kgs 6&ndash;7; 2 Chr 3&ndash;4)</div>
+  </div>
+  <div class="top-actions">
+    <button class="pill active" id="navModeBtn" title="Switch left-drag between Rotate and Move/Pan (also Arrow keys, WASD, Q/E, Shift+drag, or Double-click any spot to focus &amp; rotate around it)">🔄 Mode: Rotate</button>
+    <button class="pill" id="conceptBtn" title="Read the Golden Jubilee Christmas Crib concept, brick-by-brick symbolism, and NRSV-CE biblical foundation">✨ Crib Concept</button>
+    <button class="pill" id="dimsBtn">📏 3D Measures</button>
+    <button class="pill" id="toggleLeftBtn">☰ Layers &amp; Scale</button>
+    <button class="pill" id="toggleRightBtn">ℹ Details</button>
+    <button class="pill active" id="specBtn">🖨 Print / Share Spec Sheet</button>
+    <div id="compass" title="Compass (East = Right / Porch, West = Left / Holy of Holies)"><div id="compassNeedle"></div></div>
+  </div>
+</div>
+
+<aside id="leftPanel" class="drawer">
+  <div class="d-head">
+    <h2>Levels, Layers &amp; Scale</h2>
+    <span style="font-size:11px;color:var(--muted)">Double-click to focus</span>
+  </div>
+  <div class="d-body">
+    <div class="sec-title">Temple Levels &amp; Crib Layers</div>
+    <div class="layer-list">
+      <button class="layer-btn" data-layer="level0" aria-pressed="true"><span class="dot"></span>Level 0: Ground Approach &amp; Sweeping Stairs</button>
+      <button class="layer-btn" data-layer="level1" aria-pressed="true"><span class="dot"></span>Level 1: Lower Terrace, Institutions &amp; Gate</button>
+      <button class="layer-btn" data-layer="level2" aria-pressed="true"><span class="dot"></span>Level 2: Priests' Court, Advent Altar &amp; Sea</button>
+      <button class="layer-btn" data-layer="level3" aria-pressed="true"><span class="dot"></span>Level 3: Temple Sanctuary &amp; Side Chambers</button>
+      <button class="layer-btn" data-layer="ceilings" aria-pressed="true"><span class="dot"></span>Coffered Cedar Ceiling (Cutaway)</button>
+      <button class="layer-btn" data-layer="crib" aria-pressed="true"><span class="dot"></span>⭐ Catholic Christmas Crib (33 Statues)</button>
+      <button class="layer-btn" data-layer="initiatives" aria-pressed="true"><span class="dot"></span>Diocesan Initiatives (30 — Levels 0 &amp; 1)</button>
+      <button class="layer-btn" data-layer="southWall" aria-pressed="false"><span class="dot"></span>Close South Cutaway Wall</button>
+    </div>
+
+    <div class="sec-title">Temple Build Scale Calculator</div>
+    <div class="ctrl-grid">
+      <div>
+        <label style="font-size:10.5px;color:var(--muted)">Build Scale</label>
+        <select id="scaleSel">
+          <option value="1">1:1 Full Biblical</option>
+          <option value="5">1:5 Monumental</option>
+          <option value="10">1:10 Large Hall</option>
+          <option value="15" selected>1:15 Church Display</option>
+          <option value="20">1:20 Parish Nave</option>
+          <option value="25">1:25 Chapel Model</option>
+          <option value="30">1:30 Tabletop</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:10.5px;color:var(--muted)">Units</label>
+        <select id="unitSel">
+          <option value="metric" selected>Meters / cm</option>
+          <option value="imperial">Feet / inches</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:6px">
+      <label style="font-size:10.5px;color:var(--muted)">Cubit Standard</label>
+      <select id="cubitSel">
+        <option value="0.45" selected>Standard Cubit — 45.0 cm (NRSV-CE)</option>
+        <option value="0.525">Royal Cubit — 52.5 cm (Infographic)</option>
+      </select>
+    </div>
+    <div class="scale-box" id="scaleSummary"></div>
+    <div style="font-size:10.5px;line-height:1.45;color:var(--muted);margin-top:8px">
+      <b>Free Navigation:</b> Zoom in anywhere, <b>Double-click</b> to center &amp; rotate around that spot, or use <b>Move mode / Arrow keys / WASD / Q &amp; E</b> to glide Left, Right, Forward, Back, Up &amp; Down.
+    </div>
+  </div>
+</aside>
+
+<aside id="rightPanel" class="drawer">
+  <div class="d-head">
+    <h2>NRSV-CE &amp; Jubilee Guide</h2>
+    <span style="font-size:11px;color:var(--muted)">Click any part</span>
+  </div>
+  <div class="d-body">
+    <div class="info-tag" id="infoTag">Golden Jubilee Crib</div>
+    <h3 id="infoTitle">King Solomon's Temple</h3>
+    <div id="infoVerse">1 Kings 6&ndash;7 &bull; 2 Chronicles 3&ndash;4 (NRSV-CE)</div>
+    <p id="infoDesc">King Solomon's Temple built strictly to Catholic Bible (NRSV-CE) dimensions for the 50th Year Golden Jubilee Christmas Crib of the Diocese of Karwar (1976&ndash;2026). Click any structure, plaque, initiative, or statue to view its biblical and scaled build details.</p>
+    <div class="dim-card" id="infoDims"></div>
+    <div class="note-box" id="infoNote">Double-click any feature to zoom in and rotate directly around it, or glide with the Move bar below.</div>
+  </div>
+</aside>
+
+<div id="movePad" title="Click or Hold to glide Left/Right/Forward/Back/Up/Down, Zoom, or Reset (also Arrow keys, WASD, Q/E)">
+  <button class="mv-btn" data-move="left" title="Move Left (← or A)">← Left</button>
+  <button class="mv-btn" data-move="right" title="Move Right (→ or D)">Right →</button>
+  <span class="mv-sep"></span>
+  <button class="mv-btn" data-move="fwd" title="Move Forward (↑ or W)">↑ Fwd</button>
+  <button class="mv-btn" data-move="back" title="Move Back (↓ or S)">↓ Back</button>
+  <span class="mv-sep"></span>
+  <button class="mv-btn" data-move="up" title="Move Up (E)">▲ Up</button>
+  <button class="mv-btn" data-move="down" title="Move Down (Q)">▼ Down</button>
+  <span class="mv-sep"></span>
+  <button class="mv-btn" data-move="zoomIn" title="Zoom In">+</button>
+  <button class="mv-btn" data-move="zoomOut" title="Zoom Out">−</button>
+  <button class="mv-btn" data-move="reset" title="Reset View">↺</button>
+</div>
+
+<div id="bottomBar">
+  <button class="cam-btn active" data-preset="infographic">Exact Infographic Angle</button>
+  <button class="cam-btn" data-preset="inside">🚶 Walk Inside</button>
+  <button class="cam-btn" data-preset="crib">⭐ Christmas Crib</button>
+  <button class="cam-btn" data-preset="oracle">Holy of Holies</button>
+  <button class="cam-btn" data-preset="nave">Holy Place (Nave)</button>
+  <button class="cam-btn" data-preset="porch">Porch &amp; Pillars</button>
+  <button class="cam-btn" data-preset="altar">Bronze Altar &amp; Ramp</button>
+  <button class="cam-btn" data-preset="sea">Molten Sea (12 Oxen)</button>
+  <button class="cam-btn" data-preset="gates">South Terraces &amp; Colonnade</button>
+  <button class="cam-btn" data-preset="chambers">3-Storey Side Chambers</button>
+  <button class="cam-btn" data-preset="top">Top Plan</button>
+</div>
+
+<div id="tooltip">
+  <div class="tt-name" id="ttName"></div>
+  <div class="tt-verse" id="ttVerse"></div>
+  <div class="tt-dim" id="ttDim"></div>
+  <div class="tt-hint">Click to lock details &bull; Double-click to focus here</div>
+</div>
+
+<div id="modalWrap">
+  <div id="modal">
+    <div class="m-head">
+      <h3>King Solomon's Temple &amp; Karwar Golden Jubilee Crib — Spec Sheet (NRSV-CE)</h3>
+      <button class="pill" id="closeModalBtn">✕ Close</button>
+    </div>
+    <div class="m-body">
+      <div id="specMeta" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Element</th>
+            <th>Level</th>
+            <th>NRSV-CE Biblical Size</th>
+            <th>Scaled Church Build Size</th>
+            <th>NRSV-CE Scripture &amp; Build Notes</th>
+          </tr>
+        </thead>
+        <tbody id="specTbody"></tbody>
+      </table>
+      <div class="concept-foot-note" style="margin-top:14px">
+        <b>Karwar Diocese Golden Jubilee Crib Inventory (1976&ndash;2026):</b>
+        <b>76</b> Parish &amp; Mission Gold Plaques (Holy of Holies, 3 walls) &bull;
+        <b>77</b> Chapel &amp; Substation Gold Plaques (Holy Place, 3 walls) &bull;
+        <b>100</b> Diocesan Institution Plaques + <b>3</b> Crest/Motto Plaques (Levels 1 &amp; 2 gallery bays) &bull;
+        <b>30</b> Charitable Initiative Dioramas (15 on Level 0 + 15 on Level 1) &bull;
+        <b>33</b> Hand-Painted Nativity Statues + <b>4</b> Catholic Advent Candles on the Bronze Altar.
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="pill" id="copySpecBtn">📋 Copy Table Text</button>
+      <button class="pill active" id="printSpecBtn">🖨 Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<div id="conceptModalWrap">
+  <div id="conceptModal">
+    <div class="m-head">
+      <h3>Golden Jubilee Christmas Crib — Concept &amp; Symbolism</h3>
+      <button class="pill" id="closeConceptBtn">✕ Close</button>
+    </div>
+    <div class="m-body" id="conceptBody">
+      <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-weight:700;margin-bottom:6px">Diocese of Karwar &bull; 50th Year Golden Jubilee (1976&ndash;2026)</div>
+      <p class="concept-lead">
+        <b>The Living Temple Built Brick by Brick:</b> To celebrate fifty grace-filled years of the <b>Diocese of Karwar</b>, this Christmas crib depicts our diocese through <b>King Solomon&rsquo;s Temple</b>&mdash;the sacred house God entrusted Solomon to build for His dwelling (<span class="concept-verse">1 Kings 6:1&ndash;2; 2 Chronicles 3:1, NRSV-CE</span>). Just as Solomon&rsquo;s Temple was raised stone by stone to honor God, the Diocese of Karwar has been built <b>brick by brick</b> over five decades through its parishes, chapels, institutions, and charitable outreach to the nation and the wider public.
+      </p>
+      <div class="concept-grid">
+        <div class="concept-item">
+          <h4>1. The Holy of Holies &mdash; Christ Born in the Ark &amp; All 76 Parishes</h4>
+          <p>In the innermost gold-overlaid sanctuary (20 &times; 20 &times; 20 cubits, <span class="concept-verse">1 Kings 6:20</span>), the <b>Infant Jesus</b> is born and laid within the <b>Golden Ark of the Covenant</b>, watched over by <b>Mother Mary</b> and <b>St. Joseph</b>, framed by guardian angels, and crowned above by the Gloria Angel and Star of Bethlehem. Where the Old Testament Ark held the tablets of the Law, Christ&mdash;the Living Word made flesh&mdash;now dwells at the center of our diocese. Lining the golden walls around Him are all <b>76 parish and mission churches</b> of the Diocese of Karwar (including Our Lady of Brotas, Anjediva Island), showing that every parish forms the sacred inner heart of the diocese.</p>
+        </div>
+        <div class="concept-item">
+          <h4>2. The Outer Sanctuary (Holy Place) &mdash; 77 Chapels &amp; Substations</h4>
+          <p>Within the 40 &times; 20 &times; 30-cubit Holy Place (<span class="concept-verse">1 Kings 6:17</span>), the <b>Three Magi</b> and kneeling shepherd approach in adoration. Engraved across its golden walls are the <b>77 chapels and village substations</b> of the Diocese of Karwar, symbolizing the faith communities carrying the light of Christ into every town, coast, and forest village.</p>
+        </div>
+        <div class="concept-item">
+          <h4>3. The Terraced Temple Walls (Levels 1 &amp; 2) &mdash; 100 Diocesan Institutions</h4>
+          <p>Forming the recessed gallery bays along the terraced stone walls of Solomon&rsquo;s Temple are all <b>100 educational, vocational, formation, healthcare, and social welfare institutions</b> of the Diocese of Karwar (with the diocesan crest and motto, <span class="concept-verse">Philippians 4:13</span>). Just as the great retaining walls uphold the sanctuary, these schools, colleges, hospitals, technical institutes, and homes uphold human dignity and service across Uttara Kannada.</p>
+        </div>
+        <div class="concept-item">
+          <h4>4. The Two Lower Courtyard Stages (Levels 0 &amp; 1) &mdash; 30 Major Initiatives</h4>
+          <p>Displayed across the Ground Approach (Level 0) and First Terrace (Level 1) are <b>30 major initiatives</b> undertaken by the Diocese of Karwar&mdash;spanning inclusive education, healthcare, rural and tribal upliftment, youth empowerment, and social welfare&mdash;for the betterment of the diocese, the nation, and the general public at large.</p>
+        </div>
+        <div class="concept-item">
+          <h4>5. The Bronze Altar &mdash; From Old Covenant Fire to the Four Advent Candles</h4>
+          <p>In Solomon&rsquo;s Temple, a perpetual sacrificial fire burned upon the 20 &times; 20 &times; 10-cubit Bronze Altar (<span class="concept-verse">2 Chronicles 4:1; Leviticus 6:12&ndash;13</span>). Here, that sacrificial fire is replaced by the <b>four Catholic Advent candles</b>&mdash;<b>Hope, Peace, Joy, and Love</b>&mdash;on an evergreen wreath. This symbolizes the bridge from the Old Covenant to the New: ancient sacrifice gives way to the expectant light of Advent, preparing our hearts for the birth of Jesus Christ.</p>
+        </div>
+      </div>
+      <div class="concept-foot-note">
+        <b>Biblical &amp; Architectural Accuracy (Catholic Bible &mdash; NRSV-CE):</b> Every architectural proportion and measurement of King Solomon&rsquo;s Temple in this model&mdash;including the 60 &times; 20 &times; 30-cubit House, 20 &times; 20 &times; 20-cubit Holy of Holies, 40-cubit Holy Place, 20 &times; 10-cubit Vestibule, three-storey side chambers (5, 6, and 7 cubits wide; 15 cubits high), Jachin and Boaz (18-cubit shafts with 5-cubit capitals), the 20 &times; 20 &times; 10-cubit Bronze Altar with sloped ramp, the 10-cubit Molten Sea on 12 oxen, and the 10 wheeled bronze stands&mdash;is modeled strictly according to the <b>New Revised Standard Version, Catholic Edition (NRSV-CE)</b> (<span class="concept-verse">1 Kings 6&ndash;7; 2 Chronicles 3&ndash;4; Exodus 20:26</span>). Toggle <b>📏 3D Measures</b> or open <b>🖨 Print / Share Spec Sheet</b> to inspect all scaled build dimensions.
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="pill" id="copyConceptBtn">📋 Copy Concept Text</button>
+      <button class="pill active" id="printConceptBtn">🖨 Print / Save PDF</button>
+    </div>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script src="./initiatives_data_1.js"></script><script src="./initiatives_data_2.js"></script><script src="./initiatives_data_3.js"></script>
+<script src="./crib_data_1.js"></script><script src="./crib_data_2.js"></script><script src="./crib_data_3.js"></script>
+<script>
+(function(){
+"use strict";
+if (typeof THREE === "undefined") {
+  document.getElementById("fallback").style.display = "flex";
+  return;
+}
+
+/* ============================================================================
+   EXACT INFOGRAPHIC AXES (1 unit = 1 Biblical Cubit):
+   -X = West (Left of image: Holy of Holies & 3-Storey West Side Chambers)
+   +X = East (Right of image: Porch, Jachin & Boaz, Bronze Altar, Molten Sea)
+   -Z = North (Back of image: Standing North wall & 5 North Wheeled Stands)
+   +Z = South (Front of image: Cutaway face, Colonnaded Gallery, Bastion Gate, Sweeping Stairs)
+   ============================================================================ */
+var Y0 = 0.0;   // Level 0: Ground Approach
+var Y1 = 6.0;   // Level 1: Lower Stepped Bastion Terrace & Sweeping Foreground Stairs
+var Y2 = 12.2;  // Level 2: Inner Court of the Priests (Altar, Molten Sea, 10 Stands)
+var Y3 = 15.6;  // Level 3: Raised Temple Sanctuary Podium
+var Y_HH = Y3 + 3.0; // Clearly elevated Holy of Holies Floor
+
+var state = { scale: 15, unit: "metric", cubitM: 0.45, showDims: false, lockedKey: "oracle" };
+var layers = {
+  level0: true, level1: true, level2: true, level3: true,
+  ceilings: true, crib: true, initiatives: true, southWall: false
+};
+
+var INFO = {
+  ground: {
+    tag: "Level 0 • Mount Moriah Foundation",
+    name: "Mount Moriah Ground Approach & Ceremonial Stairs",
+    level: "Level 0 (0 c)",
+    verse: "2 Chronicles 3:1; 1 Kings 6:1 (NRSV-CE)",
+    cubits: { L: 176, W: 126 },
+    desc: "Sunlit limestone approach at the foot of Solomon's Temple on Mount Moriah, with broad ceremonial staircases ascending on the south and east flanks. Hosts 15 Karwar Diocese Golden Jubilee charitable initiative dioramas and the Magi's camel caravan.",
+    note: "In NRSV-CE (2 Chr 3:1), Solomon began building the house of the LORD in Jerusalem on Mount Moriah."
+  },
+  lowerTerrace: {
+    tag: "Level 1 • Great Court Terrace",
+    name: "Lower Bastion Terrace, South Gatehouse & Institution Gallery",
+    level: "Level 1 (+6.0 c)",
+    verse: "1 Kings 7:12; 2 Chronicles 4:9 (NRSV-CE)",
+    cubits: { L: 154, W: 90, H: 6.0 },
+    desc: "Dressed-stone retaining walls divided by pilasters and crowned with stepped merlons, featuring the projecting South Gatehouse Bastion, 49 recessed gallery plaques honoring Karwar Diocesan institutions, and 15 diocesan initiative dioramas across the terrace deck.",
+    note: "NRSV-CE (1 Kgs 7:12; 2 Chr 4:9) describes the great court built with courses of dressed stone and cedar beams."
+  },
+  innerCourt: {
+    tag: "Level 2 • Court of the Priests",
+    name: "Inner Court of the Priests & Institution Colonnade",
+    level: "Level 2 (+12.2 c)",
+    verse: "1 Kings 6:36; 2 Chronicles 4:9 (NRSV-CE)",
+    cubits: { L: 136, W: 65, H: 6.2 },
+    desc: "The raised Court of the Priests supported by 54 recessed dark-bronze gallery bays engraving Karwar Diocesan institutions on all four sides—housing the Bronze Altar with four Advent candles, the Molten Sea, 10 wheeled bronze stands, and Nativity shepherds and pilgrims.",
+    note: "NRSV-CE (1 Kgs 6:36; 2 Chr 4:9) distinguishes the inner court of the priests from the great outer court."
+  },
+  altar: {
+    tag: "Level 2 • East Courtyard",
+    name: "Bronze Altar (20 × 20 × 10 cubits) with Four Advent Candles",
+    level: "Level 2 (East Court)",
+    verse: "2 Chronicles 4:1; Exodus 20:26; Leviticus 6:12–13 (NRSV-CE)",
+    cubits: { L: 20, W: 20, H: 10 },
+    desc: "Monumental 20×20×10-cubit (9.0 m × 9.0 m × 4.5 m at NRSV-CE 45 cm cubit) altar with four corner horns and a sloped stone ramp without steps (17.6 c run × 10 c wide, Ex 20:26). In this Golden Jubilee Crib, the perpetual Old Covenant sacrificial fire (Lev 6:12–13) is replaced by four Catholic Advent candles (Hope, Peace, Joy, and Love) on an evergreen wreath.",
+    note: "South ramp: 17.6 c run × 10 c wide (Ex 20:26); 4 Advent candles replace Old Covenant fire."
+  },
+  sea: {
+    tag: "Level 2 • South-East Courtyard",
+    name: "The Molten Sea on Twelve Bronze Oxen",
+    level: "Level 2 (SE Corner)",
+    verse: "1 Kings 7:23–26, 39; 2 Chronicles 4:2–5 (NRSV-CE)",
+    cubits: { D: 10, H: 5 },
+    desc: "Round cast-bronze basin 10 cubits (4.5 m) from brim to brim, 5 cubits (2.25 m) high, and 30 cubits (13.5 m) in circumference—holding 2,000 baths (1 Kgs 7:26) / up to 3,000 baths (2 Chr 4:5)—resting on 12 bronze oxen facing north, south, east, and west in groups of three.",
+    note: "Set on the south-east side of the house (1 Kgs 7:39, NRSV-CE) for the priests' ceremonial washings."
+  },
+  stands: {
+    tag: "Level 2 • Flanking the Temple",
+    name: "Ten Wheeled Bronze Stands & Basins",
+    level: "Level 2 (5 South, 5 North)",
+    verse: "1 Kings 7:27–39; 2 Chronicles 4:6 (NRSV-CE)",
+    cubits: { L: 4, W: 4, H: 3 },
+    desc: "Ten cast-bronze wheeled stands—each 4 cubits long, 4 cubits wide, and 3 cubits high (1.8 m × 1.8 m × 1.35 m), set five on the south and five on the north—each supporting a 4-cubit bronze basin holding 40 baths (1 Kgs 7:38).",
+    note: "Matches the exact 4×4×3-cubit stand and 4-cubit basin dimensions in 1 Kings 7:27, 38 (NRSV-CE)."
+  },
+  podium: {
+    tag: "Level 3 • Sanctuary Foundation",
+    name: "Raised Temple Podium & Ceremonial Entrance Steps",
+    level: "Level 3 (+15.6 c)",
+    verse: "1 Kings 6:2 (NRSV-CE)",
+    cubits: { L: 83, W: 32, H: 3.4 },
+    desc: "Dressed limestone plinth elevating the Temple sanctuary above the Priests' Court, with broad east steps ascending between the twin bronze pillars Jachin and Boaz.",
+    note: "Clean south cutaway reveals the full interior cross-section of both sanctuaries."
+  },
+  porch: {
+    tag: "Level 3 • East Facade",
+    name: "The Vestibule (Porch) & Gold-Overlaid Folding Doors",
+    level: "Level 3 (East Entrance)",
+    verse: "1 Kings 6:3, 33–35; 2 Chronicles 3:4 (NRSV-CE)",
+    cubits: { L: 10, W: 20, H: 30 },
+    desc: "The 20×10-cubit vestibule (9.0 m wide × 4.5 m deep, 1 Kgs 6:3) across the front of the nave, featuring recessed upper windows, a stepped-merlon parapet, and twin gold-overlaid cypress folding doors opening into the Holy Place.",
+    note: "NRSV-CE records the vestibule as 20 cubits wide by 10 cubits deep (1 Kgs 6:3; 2 Chr 3:4 notes a 120-cubit height tradition)."
+  },
+  pillars: {
+    tag: "Level 3 • Porch Entrance",
+    name: "Twin Bronze Pillars: Jachin & Boaz",
+    level: "Level 3 (Porch)",
+    verse: "1 Kings 7:15–22; 2 Chronicles 3:15–17 (NRSV-CE)",
+    cubits: { D: 3.8, H: 23 },
+    desc: "Jachin ('He will establish', south) and Boaz ('In strength', north): 18-cubit (8.1 m) cast-bronze shafts, 12 cubits (5.4 m, Ø ~3.8 c) in circumference, topped with 5-cubit (2.25 m) capitals of latticework, pomegranates, and lily-work—23 cubits (10.35 m) total height.",
+    note: "Exact shaft (18 c), capital (5 c), and circumference (12 c) measurements from 1 Kings 7:15–16 (NRSV-CE)."
+  },
+  sideChambers: {
+    tag: "Level 3 • West & North Annex",
+    name: "Three-Storey Stepped Side Chambers",
+    level: "Level 3 (3 Storeys × 5c = 15c H; W: 5, 6, 7c)",
+    verse: "1 Kings 6:5–10 (NRSV-CE)",
+    cubits: { L: 66, W: 7, H: 15 },
+    desc: "Three storeys of side chambers built against the outer walls of the Temple, each storey 5 cubits (2.25 m) high (15 cubits / 6.75 m total), widening from 5 cubits on the lowest floor to 6 cubits on the middle and 7 cubits on the third (2.25 m, 2.70 m, 3.15 m) along stepped wall offsets.",
+    note: "Matches 1 Kings 6:6, 10 (NRSV-CE): stepped ledges allowed beams to rest without penetrating the Temple walls."
+  },
+  windows: {
+    tag: "Level 3 • Upper Clerestory",
+    name: "High Windows with Recessed Frames",
+    level: "Level 3 (Upper Wall)",
+    verse: "1 Kings 6:4 (NRSV-CE)",
+    cubits: { L: 2.4, W: 1.5, H: 4.5 },
+    desc: "Deeply recessed, framed clerestory windows set high along the upper Temple walls above the three-storey side chambers, admitting natural light into the sanctuary.",
+    note: "NRSV-CE (1 Kings 6:4) specifically calls them 'windows with recessed frames'."
+  },
+  hall: {
+    tag: "Level 3 • Outer Sanctuary (Nave)",
+    name: "The Holy Place (40 × 20 × 30 cubits) — 77 Chapels & Substations",
+    level: "Level 3 (Center)",
+    verse: "1 Kings 6:17–18, 29; 2 Chronicles 3:5–7 (NRSV-CE)",
+    cubits: { L: 40, W: 20, H: 30 },
+    desc: "The 40×20×30-cubit (18.0 m × 9.0 m × 13.5 m) nave paneled in cedar and overlaid with pure gold. In this Golden Jubilee Crib, its golden walls are engraved with 77 chapels and village substations of the Diocese of Karwar, welcoming the Three Magi and kneeling shepherd approaching the Infant Christ.",
+    note: "Exact 40-cubit nave length from 1 Kings 6:17 and 60×20×30-cubit overall house from 1 Kings 6:2 (NRSV-CE)."
+  },
+  veil: {
+    tag: "Level 3 • Sanctuary Threshold",
+    name: "Embroidered Curtain (Veil) & Sanctuary Steps",
+    level: "Level 3 (Between Rooms)",
+    verse: "2 Chronicles 3:14; 1 Kings 6:31–32 (NRSV-CE)",
+    cubits: { W: 12, H: 16 },
+    desc: "Curtain of blue, purple, and crimson fabrics and fine linen worked with cherubim (2 Chr 3:14), parting across the elevated threshold between the Holy Place and the inner sanctuary.",
+    note: "Parted open to reveal the Holy Family and the Infant Jesus laid in the Golden Ark within the Holy of Holies."
+  },
+  oracle: {
+    tag: "Level 3 • Most Holy Place (West)",
+    name: "Holy of Holies (20 × 20 × 20 cubits) — Christ in the Ark & 76 Parishes",
+    level: "Level 3 (West Cube + Upper Chamber)",
+    verse: "1 Kings 6:19–28; 2 Chronicles 3:8–9 (NRSV-CE)",
+    cubits: { L: 20, W: 20, H: 20 },
+    desc: "Elevated 20×20×20-cubit (9.0 m × 9.0 m × 9.0 m) pure-gold inner sanctuary crowned by the gold-overlaid Upper Chamber (2 Chr 3:9). In this Golden Jubilee Crib, Infant Jesus is born in the Golden Ark of the Covenant with Mother Mary and St. Joseph, surrounded on all three walls by 76 engraved gold panels naming every parish church of the Diocese of Karwar.",
+    note: "Exact 20×20×20-cubit inner sanctuary cube from 1 Kings 6:20 (NRSV-CE), with the upper chamber above (2 Chr 3:9)."
+  },
+  ceiling: {
+    tag: "Level 3 • Sanctuary Roof",
+    name: "Coffered Cedar & Gold Ceiling",
+    level: "Level 3 (+30 c)",
+    verse: "1 Kings 6:9, 15; 2 Chronicles 3:5 (NRSV-CE)",
+    cubits: { L: 60, W: 20, H: 1.6 },
+    desc: "Beams and planks of Lebanese cedar inlaid with antique-gold floral coffers spanning the 60×20-cubit (27.0 m × 9.0 m) sanctuary, shown in cutaway to illuminate the interior.",
+    note: "Cedar beams & gold-inlaid planks spanning the 60×20-cubit sanctuary (1 Kgs 6:9, 15)."
+  }
+};
+
+var SPEC_ORDER = [
+  "ground","lowerTerrace","innerCourt","altar","sea","stands",
+  "podium","porch","pillars","sideChambers","windows","hall","veil","oracle","ceiling"
+];
+
+function fmtLen(cubits, scaled) {
+  var m = cubits * state.cubitM / (scaled ? state.scale : 1);
+  if (state.unit === "metric") return (m >= 1.5) ? m.toFixed(2) + " m" : (m * 100).toFixed(1) + " cm";
+  var ft = m * 3.28084;
+  return (ft >= 2.0) ? ft.toFixed(2) + " ft" : (ft * 12).toFixed(1) + " in";
+}
+function fmtDimSummary(c, scaled) {
+  var p = [];
+  if (c.L != null) p.push("L " + fmtLen(c.L, scaled));
+  if (c.W != null) p.push("W " + fmtLen(c.W, scaled));
+  if (c.D != null) p.push("Ø " + fmtLen(c.D, scaled));
+  if (c.H != null) p.push("H " + fmtLen(c.H, scaled));
+  return p.join(" × ");
+}
+function fmtCubits(c) {
+  var p = [];
+  if (c.L != null) p.push(c.L + "c L");
+  if (c.W != null) p.push(c.W + "c W");
+  if (c.D != null) p.push(c.D + "c Ø");
+  if (c.H != null) p.push(c.H + "c H");
+  return p.join(" × ");
+}
+
+/* ============================================================================
+   SCENE, RENDERER & WARM ARCHITECTURAL ILLUSTRATION LIGHTING
+   ============================================================================ */
+var wrap = document.getElementById("canvasWrap");
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4eee0);
+scene.fog = new THREE.FogExp2(0xf4eee0, 0.0013);
+
+var camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.15, 1100);
+var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if (THREE.ACESFilmicToneMapping !== undefined) {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+}
+wrap.appendChild(renderer.domElement);
+
+var hemi = new THREE.HemisphereLight(0xfff9ec, 0xb89c72, 0.78);
+scene.add(hemi);
+
+var sun = new THREE.DirectionalLight(0xfff0d0, 1.48);
+sun.position.set(-95, 158, 128);
+sun.castShadow = true;
+sun.shadow.mapSize.width = 2048;
+sun.shadow.mapSize.height = 2048;
+sun.shadow.camera.near = 25;
+sun.shadow.camera.far = 480;
+var sc = 138;
+sun.shadow.camera.left = -sc; sun.shadow.camera.right = sc;
+sun.shadow.camera.top = sc;   sun.shadow.camera.bottom = -sc;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+var fill = new THREE.DirectionalLight(0xe4c798, 0.42);
+fill.position.set(120, 65, -80);
+scene.add(fill);
+
+var lNave = new THREE.PointLight(0xffd78c, 0.95, 66, 1.45);
+lNave.position.set(10, Y3 + 15, 0);
+scene.add(lNave);
+var lOracle = new THREE.PointLight(0xffcf70, 1.05, 46, 1.45);
+lOracle.position.set(-20, Y_HH + 10, 0);
+scene.add(lOracle);
+
+/* ============================================================================
+   ANCIENT PROCEDURAL TEXTURES + BUMP MAPS
+   ============================================================================ */
+function mulberry32(a) {
+  return function() {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function makeTex(w, h, fn) {
+  var c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  fn(c.getContext("2d"), w, h);
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
+function makeInfographicStonePair() {
+  var rand = mulberry32(1025);
+  var rows = 12, rh = 512 / rows, grid = [];
+  for (var r = 0; r < rows; r++) {
+    var x = (r % 2) * -32, row = [];
+    while (x < 1024) {
+      var w = 66 + rand() * 68;
+      row.push({ x: x, w: w, d: (rand() - 0.5) * 26, warm: (rand() - 0.5) * 14 });
+      x += w;
+    }
+    grid.push(row);
+  }
+  var map = makeTex(1024, 512, function(ctx, W, H) {
+    ctx.fillStyle = "#675339";
+    ctx.fillRect(0, 0, W, H);
+    for (var r = 0; r < rows; r++) {
+      var y = r * rh;
+      for (var i = 0; i < grid[r].length; i++) {
+        var b = grid[r][i];
+        var R = Math.min(242, Math.max(166, 222 + b.d + b.warm * 0.5));
+        var G = Math.min(228, Math.max(150, 203 + b.d));
+        var B = Math.min(196, Math.max(120, 166 + b.d - b.warm * 0.5));
+        ctx.fillStyle = "rgb(" + (R|0) + "," + (G|0) + "," + (B|0) + ")";
+        ctx.fillRect(b.x + 2, y + 2, b.w - 4, rh - 4);
+        ctx.strokeStyle = "rgba(88,68,42,0.32)";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(b.x + 5, y + 5, Math.max(4, b.w - 10), rh - 10);
+        ctx.fillStyle = "rgba(82,62,36,0.13)";
+        for (var k = 0; k < 11; k++) {
+          ctx.fillRect(b.x + 5 + rand() * Math.max(4, b.w - 10), y + 5 + rand() * (rh - 10), 2 + rand() * 4, 1.5);
+        }
+      }
+    }
+    for (var s = 0; s < 34; s++) {
+      var sx = rand() * W, sw = 8 + rand() * 22;
+      var sg = ctx.createLinearGradient(sx, 0, sx, H);
+      sg.addColorStop(0, "rgba(86,64,38,0.16)");
+      sg.addColorStop(0.5, "rgba(86,64,38,0.02)");
+      sg.addColorStop(1, "rgba(78,58,32,0.18)");
+      ctx.fillStyle = sg;
+      ctx.fillRect(sx, 0, sw, H);
+    }
+  });
+  var bump = makeTex(1024, 512, function(ctx, W, H) {
+    ctx.fillStyle = "#161616"; ctx.fillRect(0, 0, W, H);
+    for (var r = 0; r < rows; r++) {
+      var y = r * rh;
+      for (var i = 0; i < grid[r].length; i++) {
+        var b = grid[r][i];
+        ctx.fillStyle = "#bcbcbc"; ctx.fillRect(b.x + 2, y + 2, b.w - 4, rh - 4);
+        ctx.fillStyle = "#e8e8e8"; ctx.fillRect(b.x + 6, y + 6, Math.max(4, b.w - 12), rh - 12);
+      }
+    }
+  });
+  return { map: map, bump: bump };
+}
+
+function makeGoldReliefPair() {
+  function draw(ctx, W, H, isBump) {
+    if (isBump) {
+      ctx.fillStyle = "#707070"; ctx.fillRect(0, 0, W, H);
+    } else {
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#b28122"); g.addColorStop(0.22, "#d8aa44");
+      g.addColorStop(0.58, "#e8c05a"); g.addColorStop(0.88, "#be8c2a"); g.addColorStop(1, "#7e5410");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    var dark = isBump ? "#222" : "#5a380a";
+    var hi   = isBump ? "#f4f4f4" : "#fae29a";
+    var mid  = isBump ? "#c8c8c8" : "#dfb654";
+
+    // Upper frieze of carved knops (gourds) & open lotus flowers
+    ctx.fillStyle = dark; ctx.fillRect(0, 44, W, 6); ctx.fillRect(0, 118, W, 6);
+    for (var fx = 28; fx < W; fx += 64) {
+      ctx.fillStyle = hi; ctx.strokeStyle = dark; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(fx, 81, 12, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = mid;
+      for (var p = -2; p <= 2; p++) {
+        ctx.beginPath();
+        ctx.ellipse(fx + 32 + p * 6, 83 - Math.abs(p)*2, 4.5, 12, p * 0.24, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+    }
+    // Lower wainscot dado
+    ctx.fillStyle = dark; ctx.fillRect(0, 410, W, 7);
+    for (var dx = 14; dx < W; dx += 128) {
+      ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.strokeRect(dx, 426, 100, 70);
+      ctx.strokeStyle = hi;   ctx.lineWidth = 2; ctx.strokeRect(dx + 8, 434, 84, 54);
+    }
+    // Main register: alternating Date Palms & Winged Cherubim
+    var bays = 4, bw = W / bays;
+    for (var b = 0; b < bays; b++) {
+      var bx = b * bw;
+      ctx.fillStyle = dark; ctx.fillRect(bx, 124, 8, 286);
+      ctx.fillStyle = hi;   ctx.fillRect(bx + 8, 124, 6, 286);
+
+      var px = bx + bw * 0.28;
+      ctx.fillStyle = mid; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+      ctx.fillRect(px - 8, 202, 16, 202); ctx.strokeRect(px - 8, 202, 16, 202);
+      for (var cy = 214; cy < 398; cy += 18) {
+        ctx.beginPath(); ctx.moveTo(px - 8, cy); ctx.lineTo(px, cy - 9); ctx.lineTo(px + 8, cy); ctx.stroke();
+      }
+      for (var a = -3; a <= 3; a++) {
+        ctx.save(); ctx.translate(px, 202); ctx.rotate(-Math.PI/2 + a * 0.36);
+        ctx.fillStyle = hi;
+        ctx.beginPath(); ctx.ellipse(0, -34, 8, 36, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      var cx = bx + bw * 0.72;
+      ctx.fillStyle = hi; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, 402); ctx.lineTo(cx - 11, 248); ctx.lineTo(cx + 11, 248); ctx.lineTo(cx + 16, 402);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, 230, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      for (var s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(cx + s * 8, 258);
+        ctx.quadraticCurveTo(cx + s * 46, 194, cx + s * 56, 238);
+        ctx.quadraticCurveTo(cx + s * 38, 288, cx + s * 8, 298);
+        ctx.closePath(); ctx.fillStyle = mid; ctx.fill(); ctx.stroke();
+      }
+    }
+  }
+  return {
+    map:  makeTex(1024, 512, function(c, w, h){ draw(c, w, h, false); }),
+    bump: makeTex(1024, 512, function(c, w, h){ draw(c, w, h, true); })
+  };
+}
+
+function makeCofferPair() {
+  function draw(ctx, W, H, isBump) {
+    ctx.fillStyle = isBump ? "#d0d0d0" : "#5e3819";
+    ctx.fillRect(0, 0, W, H);
+    var n = 4, cell = W / n;
+    for (var iy = 0; iy < n; iy++) for (var ix = 0; ix < n; ix++) {
+      var x = ix * cell, y = iy * cell;
+      ctx.fillStyle = isBump ? "#686868" : "#40230d";
+      ctx.fillRect(x + 12, y + 12, cell - 24, cell - 24);
+      ctx.strokeStyle = isBump ? "#f0f0f0" : "#cfa042";
+      ctx.lineWidth = 4; ctx.strokeRect(x + 18, y + 18, cell - 36, cell - 36);
+      var cx = x + cell/2, cy = y + cell/2;
+      ctx.fillStyle = isBump ? "#ffffff" : "#e3b854";
+      for (var p = 0; p < 8; p++) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(p * Math.PI / 4);
+        ctx.beginPath(); ctx.ellipse(0, -15, 6, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+  return {
+    map:  makeTex(512, 512, function(c, w, h){ draw(c, w, h, false); }),
+    bump: makeTex(512, 512, function(c, w, h){ draw(c, w, h, true); })
+  };
+}
+
+function makeFlagstoneTex() {
+  var rand = mulberry32(401);
+  return makeTex(512, 512, function(ctx, W, H) {
+    ctx.fillStyle = "#6d5538"; ctx.fillRect(0, 0, W, H);
+    var rows = 8, rh = H / rows;
+    for (var r = 0; r < rows; r++) {
+      var x = (r % 2) * -28;
+      while (x < W) {
+        var w = 52 + rand() * 54, d = (rand() - 0.5) * 28, wrm = (rand() - 0.5) * 14;
+        ctx.fillStyle = "rgb(" + (196+d+wrm|0) + "," + (168+d|0) + "," + (122+d-wrm*0.5|0) + ")";
+        ctx.fillRect(x + 2, r * rh + 2, w - 4, rh - 4);
+        ctx.strokeStyle = "rgba(84,62,36,0.28)"; ctx.lineWidth = 1.4;
+        ctx.strokeRect(x + 5, r * rh + 5, Math.max(4, w - 10), rh - 10);
+        x += w;
+      }
+    }
+  });
+}
+
+function makeVeilTex() {
+  return makeTex(512, 512, function(ctx, W, H) {
+    var g = ctx.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, "#431a42"); g.addColorStop(0.28, "#223469");
+    g.addColorStop(0.5, "#7b1d2f"); g.addColorStop(0.72, "#223469"); g.addColorStop(1, "#431a42");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#e6be62"; ctx.lineWidth = 2.4;
+    for (var y = 64; y < H - 40; y += 110) for (var mx = 64; mx < W; mx += 128) {
+      ctx.beginPath(); ctx.arc(mx, y, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx - 28, y); ctx.quadraticCurveTo(mx, y - 22, mx + 28, y); ctx.stroke();
+    }
+    ctx.fillStyle = "#dfb24e"; ctx.fillRect(0, H - 22, W, 22);
+  });
+}
+
+var tStone  = makeInfographicStonePair();
+var tGold   = makeGoldReliefPair();
+var tCoffer = makeCofferPair();
+var tFlag   = makeFlagstoneTex();
+var tVeil   = makeVeilTex();
+
+/* ============================================================================
+   MATERIALS (WARM ANCIENT WEATHERED SANDSTONE, LIMESTONE & MOUNT MORIAH ROCK)
+   ============================================================================ */
+var mStone = new THREE.MeshStandardMaterial({
+  map: tStone.map, bumpMap: tStone.bump, bumpScale: 0.36, roughness: 0.92, metalness: 0.02, color: 0xe2cba0
+});
+var mStoneDark = new THREE.MeshStandardMaterial({
+  map: tStone.map, bumpMap: tStone.bump, bumpScale: 0.4, roughness: 0.95, metalness: 0.02, color: 0xc5a87a
+});
+var mTrim = new THREE.MeshStandardMaterial({
+  map: tStone.map, bumpMap: tStone.bump, bumpScale: 0.26, color: 0xd4b686, roughness: 0.9, metalness: 0.02
+});
+var mGround = new THREE.MeshStandardMaterial({ color: 0x6c8248, roughness: 0.96, metalness: 0.0 });
+var mMtnTerrain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.0, flatShading: false });
+var mMtnRock = new THREE.MeshStandardMaterial({ map: tStone.map, color: 0x9e845c, roughness: 0.96, metalness: 0.0 });
+var mMtnDeep = new THREE.MeshStandardMaterial({ color: 0x7d6542, roughness: 0.98, metalness: 0.0 });
+var mOlive = new THREE.MeshStandardMaterial({ color: 0x526b38, roughness: 0.92 });
+var mCypress = new THREE.MeshStandardMaterial({ color: 0x344d28, roughness: 0.92 });
+var mWool = new THREE.MeshStandardMaterial({ color: 0xf0e7d6, roughness: 0.92 });
+var mShepherd = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.88 });
+var mEmber = new THREE.MeshBasicMaterial({ color: 0xe84d18 });
+var mPave = new THREE.MeshStandardMaterial({ map: tFlag, roughness: 0.92, metalness: 0.02 });
+var mCedar = new THREE.MeshStandardMaterial({ color: 0x623b1e, roughness: 0.84, metalness: 0.04 });
+var mGoldWall = new THREE.MeshStandardMaterial({
+  map: tGold.map, bumpMap: tGold.bump, bumpScale: 0.3, roughness: 0.38, metalness: 0.68, color: 0xf8db8a
+});
+var mGold = new THREE.MeshStandardMaterial({ color: 0xdca942, roughness: 0.32, metalness: 0.82 });
+var mGoldBright = new THREE.MeshStandardMaterial({ color: 0xf4ce6d, roughness: 0.24, metalness: 0.86 });
+var mFloorGold = new THREE.MeshStandardMaterial({ color: 0xd9b15b, roughness: 0.52, metalness: 0.48 });
+var mCoffer = new THREE.MeshStandardMaterial({ map: tCoffer.map, bumpMap: tCoffer.bump, bumpScale: 0.26, roughness: 0.54, metalness: 0.42 });
+var mBronze = new THREE.MeshStandardMaterial({ color: 0x8f6232, roughness: 0.42, metalness: 0.74 });
+var mBronzeDark = new THREE.MeshStandardMaterial({ color: 0x5c3e1e, roughness: 0.54, metalness: 0.66 });
+var mWater = new THREE.MeshStandardMaterial({
+  color: 0x3ba6bd, emissive: 0x0d3a46, emissiveIntensity: 0.28, roughness: 0.12, metalness: 0.22, transparent: true, opacity: 0.92
+});
+var mVeil = new THREE.MeshStandardMaterial({ map: tVeil, roughness: 0.84, side: THREE.DoubleSide });
+var mWinDark = new THREE.MeshStandardMaterial({ color: 0x261b12, roughness: 0.96 });
+var mFlame = new THREE.MeshBasicMaterial({ color: 0xffc85a });
+var mSmoke = new THREE.MeshBasicMaterial({ color: 0xefe7d8, transparent: true, opacity: 0.36 });
+var mLinen = new THREE.MeshStandardMaterial({ color: 0xf6efe2, roughness: 0.85 });
+var mSash  = new THREE.MeshStandardMaterial({ color: 0x8c2a2a, roughness: 0.8 });
+var mSkin  = new THREE.MeshStandardMaterial({ color: 0xd9ab82, roughness: 0.75 });
+
+/* ============================================================================
+   GROUPS & BUILD HELPERS
+   ============================================================================ */
+var gLevel0 = new THREE.Group();
+var gLevel1 = new THREE.Group();
+var gLevel2 = new THREE.Group();
+var gLevel3 = new THREE.Group();
+var gCeilings = new THREE.Group();
+var gCrib = new THREE.Group();
+var gInitiatives = new THREE.Group();
+var gSouthWall = new THREE.Group(); gSouthWall.visible = false;
+var gDimLines  = new THREE.Group(); gDimLines.visible = false;
+
+var layerGroups = {
+  level0: gLevel0, level1: gLevel1, level2: gLevel2, level3: gLevel3,
+  ceilings: gCeilings, crib: gCrib, initiatives: gInitiatives, southWall: gSouthWall
+};
+Object.keys(layerGroups).forEach(function(k){ scene.add(layerGroups[k]); });
+scene.add(gDimLines);
+
+var pickables = [];
+var smokePuffs = [];
+
+function tiledMat(mat, rx, ry) {
+  if (!mat.map || (rx === 1 && ry === 1)) return mat;
+  var m = mat.clone();
+  m.map = mat.map.clone(); m.map.needsUpdate = true; m.map.repeat.set(rx, ry);
+  if (mat.bumpMap) { m.bumpMap = mat.bumpMap.clone(); m.bumpMap.needsUpdate = true; m.bumpMap.repeat.set(rx, ry); }
+  return m;
+}
+function box(w, h, d, mat, x, y, z, par, key, rx, ry) {
+  var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), (rx || ry) ? tiledMat(mat, rx || 1, ry || 1) : mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (par || scene).add(m);
+  if (key) { m.userData.infoKey = key; pickables.push(m); }
+  return m;
+}
+function cyl(rt, rb, h, mat, x, y, z, par, seg, key) {
+  var m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 14), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (par || scene).add(m);
+  if (key) { m.userData.infoKey = key; pickables.push(m); }
+  return m;
+}
+function sph(r, mat, x, y, z, par, key) {
+  var m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (par || scene).add(m);
+  if (key) { m.userData.infoKey = key; pickables.push(m); }
+  return m;
+}
+
+function addMerlons(par, x1, z1, x2, z2, yBase, thick, spacing, h, key) {
+  var dx = x2 - x1, dz = z2 - z1, dist = Math.hypot(dx, dz);
+  var n = Math.max(2, Math.floor(dist / spacing));
+  var rot = Math.atan2(dx, dz);
+  for (var i = 0; i <= n; i++) {
+    var t = i / n, g = new THREE.Group();
+    g.position.set(x1 + dx * t, yBase, z1 + dz * t);
+    g.rotation.y = rot;
+    var w = spacing * 0.56;
+    box(thick, h * 0.42, w,        mTrim, 0, h * 0.21, 0, g, key);
+    box(thick * 0.88, h * 0.32, w * 0.66, mTrim, 0, h * 0.58, 0, g, key);
+    box(thick * 0.74, h * 0.26, w * 0.34, mTrim, 0, h * 0.87, 0, g, key);
+    par.add(g);
+  }
+}
+
+function recessedWin(par, x, y, z, w, h, rotY, key) {
+  var g = new THREE.Group();
+  g.position.set(x, y, z); g.rotation.y = rotY || 0;
+  box(w + 0.78, 0.34, 0.48, mTrim, 0,  h/2 + 0.17, 0.15, g, key);
+  box(w + 0.78, 0.32, 0.48, mTrim, 0, -h/2 - 0.16, 0.15, g, key);
+  box(0.32, h + 0.2, 0.44,  mTrim, -w/2 - 0.16, 0, 0.12, g, key);
+  box(0.32, h + 0.2, 0.44,  mTrim,  w/2 + 0.16, 0, 0.12, g, key);
+  box(w, h, 0.2, mWinDark, 0, 0, -0.02, g, key);
+  par.add(g);
+}
+
+function buildStairs(par, cx, cz, yBot, yTop, width, depth, steps, rotY, key) {
+  var g = new THREE.Group();
+  g.position.set(cx, 0, cz); g.rotation.y = rotY || 0;
+  var H = yTop - yBot, sh = H / steps, sd = depth / steps;
+  for (var i = 0; i < steps; i++) {
+    var ch = (i + 1) * sh;
+    var zp = depth/2 - (i + 0.5) * sd;
+    box(width, ch, sd + 0.08, mStoneDark, 0, yBot + ch/2, zp, g, key, 2, 1);
+    box(width + 0.06, 0.12, sd + 0.1, mTrim, 0, yBot + ch - 0.04, zp, g, key);
+  }
+  for (var s = -1; s <= 1; s += 2) {
+    var bx = s * (width/2 + 0.65);
+    for (var j = 0; j < 4; j++) {
+      var segD = depth / 4, segH = H * ((j + 1) / 4) + 1.1;
+      var sz = depth/2 - (j + 0.5) * segD;
+      box(1.15, segH, segD + 0.06, mStone, bx, yBot + segH/2, sz, g, key, 1, 1);
+      box(1.3, 0.24, segD + 0.14, mTrim, bx, yBot + segH + 0.12, sz, g, key);
+    }
+  }
+  par.add(g);
+}
+
+function buildInfographicGatehouse(par, cx, cz, yBase, rotY, sc, key) {
+  var g = new THREE.Group();
+  g.position.set(cx, yBase, cz); g.rotation.y = rotY || 0; g.scale.setScalar(sc || 1);
+  for (var s = -1; s <= 1; s += 2) {
+    box(5.6, 10.2, 5.6, mStone, s * 6.4, 5.1, 0, g, key, 2, 2);
+    box(6.1, 0.48, 6.1, mTrim, s * 6.4, 10.4, 0, g, key);
+    box(6.0, 0.48, 6.0, mStoneDark, s * 6.4, 0.24, 0, g, key);
+    // Vertical recessed decorative bay + narrow window
+    box(2.6, 6.2, 0.3, mStoneDark, s * 6.4, 5.4, 2.75, g, key);
+    recessedWin(g, s * 6.4, 6.2, 2.88, 1.35, 2.6, 0, key);
+    addMerlons(g, s * 6.4 - 2.3,  2.6, s * 6.4 + 2.3,  2.6, 10.65, 0.62, 1.45, 1.05, key);
+    addMerlons(g, s * 6.4 - 2.3, -2.6, s * 6.4 + 2.3, -2.6, 10.65, 0.62, 1.45, 1.05, key);
+    addMerlons(g, s * 6.4 + s * 2.6, -2.2, s * 6.4 + s * 2.6, 2.2, 10.65, 0.62, 1.45, 1.05, key);
+  }
+  box(7.4, 3.4, 4.8, mStone, 0, 7.9, 0, g, key, 2, 1);
+  box(7.8, 0.45, 5.3, mTrim, 0, 9.75, 0, g, key);
+  addMerlons(g, -3.2, 2.2, 3.2, 2.2, 10.0, 0.62, 1.6, 0.95, key);
+  box(0.28, 6.0, 2.4, mCedar, -3.2, 3.0, -1.0, g, key);
+  box(0.28, 6.0, 2.4, mCedar,  3.2, 3.0, -1.0, g, key);
+  par.add(g);
+}
+
+/* ============================================================================
+   LEVEL 0: NATURAL GREEN MOUNT MORIAH MOUNTAIN, HILLSIDE PASTURES & GRAZING SHEEP
+   ============================================================================ */
+(function buildLevel0(){
+  function mountainHeight(x, z) {
+    var dx = Math.max(0, Math.abs(x - 21) - 86);
+    var dz = Math.max(0, Math.abs(z - 12) - 62);
+    var dist = Math.hypot(dx * 0.92, dz * 1.08);
+    if (dist <= 0.01) return -0.08;
+    var drop = -44.0 * (1.0 - Math.exp(-(dist * dist) / 9200.0));
+    var ridge = Math.sin(x * 0.028 + z * 0.019) * 3.8 + Math.cos(x * 0.017 - z * 0.032) * 3.2
+              + Math.sin(x * 0.075) * Math.cos(z * 0.075) * 1.4;
+    var blend = Math.min(1.0, dist / 26.0);
+    var farHill = (dist > 140) ? Math.sin((dist - 140) * 0.022) * 9.5 * Math.min(1, (dist - 140)/60) : 0;
+    return Math.min(-0.12, drop + ridge * blend + farHill);
+  }
+
+  var geo = new THREE.PlaneGeometry(760, 760, 108, 108);
+  geo.rotateX(-Math.PI / 2);
+  var pos = geo.attributes.position;
+  var colors = new Float32Array(pos.count * 3);
+  var cGreen1 = new THREE.Color(0x5b7c3e);
+  var cGreen2 = new THREE.Color(0x789251);
+  var cRock   = new THREE.Color(0xa68b61);
+  var cEarth  = new THREE.Color(0x9a7d52);
+  var tmp = new THREE.Color();
+
+  for (var i = 0; i < pos.count; i++) {
+    var vx = pos.getX(i), vz = pos.getZ(i);
+    var vy = mountainHeight(vx, vz);
+    pos.setY(i, vy);
+    var n = 0.5 + 0.5 * Math.sin(vx * 0.045 + vz * 0.038) * Math.cos(vx * 0.025 - vz * 0.05);
+    if (vy > -1.2) {
+      tmp.copy(cEarth).lerp(cRock, 0.55);
+    } else if (vy > -10) {
+      tmp.copy(cRock).lerp(cGreen2, Math.min(1, (-vy - 1.2) / 8.8));
+    } else {
+      tmp.copy(cGreen1).lerp(cGreen2, n);
+      if (n > 0.78) tmp.lerp(cRock, 0.32);
+    }
+    colors[i * 3]     = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  var mtnMesh = new THREE.Mesh(geo, mMtnTerrain);
+  mtnMesh.receiveShadow = true;
+  mtnMesh.userData.infoKey = "ground"; pickables.push(mtnMesh);
+  gLevel0.add(mtnMesh);
+
+  var sumPave = new THREE.Mesh(new THREE.PlaneGeometry(176, 126), tiledMat(mPave, 18, 13));
+  sumPave.rotation.x = -Math.PI / 2; sumPave.position.set(21, Y0 + 0.02, 10); sumPave.receiveShadow = true;
+  sumPave.userData.infoKey = "ground"; pickables.push(sumPave);
+  gLevel0.add(sumPave);
+
+  function boulder(x, z, r, sx, sy, sz) {
+    var y = mountainHeight(x, z);
+    var b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mMtnRock);
+    b.position.set(x, y + r * sy * 0.35, z);
+    b.scale.set(sx, sy, sz); b.rotation.set(0.3, x * 0.1, 0.2);
+    b.castShadow = true; b.receiveShadow = true;
+    b.userData.infoKey = "ground"; pickables.push(b);
+    gLevel0.add(b);
+  }
+  boulder(-88, 42, 7.5, 1.5, 0.75, 1.2); boulder(-106, -18, 9.5, 1.4, 0.8, 1.3);
+  boulder(-74, -64, 8.0, 1.6, 0.7, 1.1); boulder(132, 44, 8.2, 1.5, 0.75, 1.2);
+  boulder(144, -24, 10.0, 1.3, 0.85, 1.4); boulder(68, 92, 7.0, 1.6, 0.65, 1.2);
+  boulder(-34, 96, 8.0, 1.5, 0.7, 1.2); boulder(18, -78, 9.0, 1.7, 0.75, 1.2);
+
+  function olive(x, z, s) {
+    var y = mountainHeight(x, z);
+    var g = new THREE.Group(); g.position.set(x, y - 0.4, z); g.scale.setScalar(s || 1);
+    cyl(0.38, 0.62, 3.6, mCedar, 0, 1.8, 0, g, 7);
+    sph(2.7, mOlive, 0, 4.8, 0, g); sph(2.0, mOlive, 1.7, 4.3, 0.6, g); sph(1.9, mOlive, -1.6, 4.2, -0.5, g);
+    gLevel0.add(g);
+  }
+  function cypress(x, z, h) {
+    var y = mountainHeight(x, z);
+    var g = new THREE.Group(); g.position.set(x, y - 0.4, z);
+    cyl(0.26, 0.38, 2.2, mCedar, 0, 1.1, 0, g, 7);
+    cyl(0.14, 1.75, h, mCypress, 0, 2.0 + h/2, 0, g, 9);
+    gLevel0.add(g);
+  }
+  [[-92,66,1.4],[-112,8,1.5],[-104,-42,1.45],[-54,96,1.4],[76,94,1.35],[128,68,1.45],[146,16,1.5],[138,-48,1.4],[32,-84,1.5],[-32,-82,1.4]].forEach(function(o){ olive(o[0],o[1],o[2]); });
+  [[-100,36,16],[-82,-66,17],[138,34,18],[122,-66,16],[-14,108,15],[54,106,16],[152,-12,17]].forEach(function(c){ cypress(c[0],c[1],c[2]); });
+
+  function grazingSheep(x, z, rot, sc) {
+    var y = mountainHeight(x, z);
+    var g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; g.scale.setScalar(sc || 1);
+    sph(0.75, mWool, 0, 0.95, 0, g).scale.set(1.3, 0.9, 0.95);
+    sph(0.36, mCedar, 0.85, 0.92, 0, g);
+    [[-0.38,-0.26],[0.38,-0.26],[-0.38,0.26],[0.38,0.26]].forEach(function(l){
+      cyl(0.08, 0.08, 0.72, mCedar, l[0], 0.36, l[1], g, 6);
+    });
+    gLevel0.add(g);
+  }
+  function mtnShepherd(x, z, rot) {
+    var y = mountainHeight(x, z);
+    var g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot;
+    cyl(0.42, 0.72, 2.5, mShepherd, 0, 1.25, 0, g, 10);
+    sph(0.38, mSkin, 0, 2.85, 0, g);
+    cyl(0.05, 0.05, 3.8, mCedar, 0.62, 1.9, 0.15, g, 6);
+    gLevel0.add(g);
+  }
+  var flock = [
+    [-76,78,0.4,1.0],[-71,82,-0.8,0.9],[-82,84,1.1,1.05],[-66,76,2.0,0.8],[-78,72,-0.2,0.95],
+    [-96,24,0.6,1.0],[-102,19,-1.0,0.95],[-94,15,1.5,0.85],
+    [92,84,-0.5,1.0],[98,80,0.9,0.95],[86,89,2.1,1.05],[103,86,-1.2,0.85],
+    [126,38,0.3,1.0],[132,32,-0.7,0.9],[124,28,1.8,0.95],
+    [-46,88,0.2,0.95],[-40,92,-1.1,1.0],[-36,85,1.4,0.8]
+  ];
+  flock.forEach(function(s){ grazingSheep(s[0], s[1], s[2], s[3]); });
+  mtnShepherd(-74, 86, 0.4);
+  mtnShepherd(94, 88, -0.6);
+})();
+
+/* ============================================================================
+   DIOCESE OF KARWAR — 100 EDUCATIONAL, VOCATIONAL, FORMATION & HEALTH INSTITUTIONS
+   Engraved in ancient Solomonic gold-on-dark-bronze plaques across all 101 gallery bays
+   ============================================================================ */
+var INSTITUTIONS = [
+  "St. Ignatius Institute of Health Sciences, Prabhatnagar, Honavar",
+  "JMJ College of Computer Applications, Chipgi, Sirsi",
+  "Asha Kiran Industrial Training Institute, Dandeli",
+  "JMJ Teachers Training Institute, Chipgi, Sirsi",
+  "Anand Ashram Composite P.U. College, Bhatkal",
+  "Holy Rosary Junior College, Honavar",
+  "J.M.J. Junior College for Girls, Chipgi, Sirsi",
+  "Loyola Junior College, Mundgod",
+  "Nirmala Junior College, Herwatta, Kumta Taluk",
+  "St. Joseph's Composite P.U. College, Kajubag, Karwar",
+  "Anand Ashram Convent High School, Bhatkal",
+  "Arogya Matha High School, Gundibala, Mutta P.O., Honavar Taluk",
+  "Ave Maria Convent High School, Sirsi",
+  "Carmel High School, Haliyal",
+  "Holy Rosary Convent High School, Honavar",
+  "Holy Rosary High School, Yellapur",
+  "J.M.J. High School, Chipgi, Sirsi",
+  "Little Flower High School, Siddapur",
+  "Loyola High School, Mundgod",
+  "Mazzarello Convent High School, Kasarkod, Honavar Taluk",
+  "Mother Theresa High School, Yellapur",
+  "Nirmala Convent High School, Herwatta, Kumta Taluk",
+  "Nirmala Hridaya High School, Ankola",
+  "Nirmala Rani High School, Sunkeri, Karwar",
+  "S.F.S. High School, Kodani P.O., Via Honavar",
+  "Sacred Heart High School, Sadashivgad",
+  "St. Anthony's High School, Hubli Road, Sirsi",
+  "St. Joseph's High School, Kajubag, Karwar",
+  "St. Michael's Convent High School, Nirmal Nagar, Ambewadi, Dandeli",
+  "St. Michael's Convent High School, Karwar",
+  "Anand Ashram Convent Higher Primary School, Bhatkal",
+  "Assisi English Medium Primary School, Manki",
+  "Ave Maria Convent Higher Primary School, Sirsi",
+  "Carmel Higher Primary School, Haliyal",
+  "Holy Family Primary School, Joida",
+  "Holy Rosary Convent Higher Primary School, Honavar",
+  "Holy Rosary Higher Primary School, Yellapur",
+  "JMJ Primary School, Chipgi, Sirsi",
+  "Little Flower Higher Primary School, Siddapur",
+  "Loyola Higher Primary School, Mundgod",
+  "Mazzarello Convent Higher Primary School, Kasarkod, Honavar Taluk",
+  "Milagres Higher Primary School, Haliyal",
+  "Mother Theresa Higher Primary School, Yellapur",
+  "Nirmala Convent Higher Primary School, Herwatta, Kumta Taluk",
+  "Nirmala Hridaya Higher Primary School, Ankola",
+  "Nirmala Rani Higher Primary School, Sunkeri, Karwar",
+  "Premanjali Holy Family Primary School, Karikal, Mavinkurve, Bhatkal Taluk",
+  "S.F.S. Higher Primary School, Kodani P.O., Via Honavar",
+  "Sacred Heart Higher Primary School, Sadashivgad",
+  "St. Anthony's Higher Primary School, Sirsi",
+  "St. Joseph's Higher Primary School, Kajubag, Karwar",
+  "St. Michael's Convent English Medium Higher Primary School, Karwar",
+  "St. Michael's Convent Higher Primary School, Dandeli",
+  "St. Michael's Convent Kannada Higher Primary School, Karwar",
+  "Asha Niketan Special School, Kajubag, Karwar",
+  "Pedro Poveda Special School, Palya Road, Honavar",
+  "Arogyamatha KOS Study Centre, Prathibhodaya, Honavar",
+  "Fr. Agnel Institute of Hotel Management & Catering College, Near Police Station, Kumta",
+  "Jeevan Jyothi Technical Institute, Holy Cross Road, Honavar",
+  "Mazzarello Technical Institute, Kelaginur, Kasarkod",
+  "Prathibhodaya School of Continuing Technical Education, Prathibhodaya, Honavar",
+  "Jyothi Grihini School, Mundgod",
+  "Maria Nilaya Social Service Centre, Church Road, Honavar",
+  "SARPI Training Centre, Shantinagar, Honavar",
+  "St. Joseph's Carpentry Centre, Shirwad, Karwar",
+  "Youth Animation for Rural Development, Howgi, Haliyal",
+  "Holy Cross Orientation Centre, Puneeth Sadan, Shirwad, Karwar",
+  "Redemptoris Mater Seminary & Diocesan School of Philosophy and Theology, Marathahalli, Bangalore",
+  "Sandhya Vandan, Shirwad, Karwar",
+  "Karwar Diocesan Pastoral Centre, Puneeth Sadan, Shirwad, Karwar",
+  "Assisi Vihar Retreat Centre, Nargeri, Shirwad, Karwar",
+  "Maria Magno Flora Hospital & Research Centre, Shirwad, Karwar",
+  "Navachetana Charitable Hospital, YARD Campus, Hawagi, Haliyal",
+  "St. Ignatius Hospital, Prabhat Nagar, Honnavar",
+  "St. Mary's Paralytic Centre, Halga, Karwar",
+  "Ananda Dhama Health Centre, Bargi, Kumta Taluk",
+  "Daya Nilaya Health Centre, Mirjan",
+  "Dharma Jyothi Health Centre, Madangeri",
+  "Dharma Jyothi Dispensary, Madangeri, Ankola Taluk",
+  "Holy Cross Health Centre, Mainalli, Mundgod Taluk",
+  "Jyoti Health Centre, Mundgod",
+  "Karunalaya Health Centre, Gokarna",
+  "Kripalaya Health Centre, Karikal, Mavinkurve, Bhatkal",
+  "Shanti Dhama Health Centre, Gundolli, Haliyal",
+  "Karwar Diocesan Development Council, Karwar",
+  "Bala Pragathi Kendra Services, Opp. Police Grounds, NH 17, Honnavar",
+  "Daya Nilaya, Mirjan, Kumta",
+  "Loyola Vikasa Kendra, Mundgod",
+  "Mazzarello Kendra Women's Promotion SHG, Upper Kasarkod, Honavar",
+  "Women & Child Development Centre, Mainalli, Mundgod",
+  "Anugraha Children's Home, Gundibala, Mutta, Honavar",
+  "Jyoti Convent Children's Home, Mundgod",
+  "Premanjali Home for Destitute Children, Karikal, Mavinkurve",
+  "Maria Magno Flora Community Care Centre, Puneeth Sadan Compound, Shirwad, Karwar",
+  "Navajyothi Nilaya Rehabilitation Centre, Cathedral Campus, Kajubag, Karwar",
+  "St. Ignatius Health & Education Centre, Prabhat Nagar, Honnavar",
+  "Mazzarello Kendra Hostel, Upper Kasarkod, Honavar",
+  "Premada Nakshatra Ashrama, Yellapur",
+  "Lipi Notebook Trading, YARD Campus, Hawagi, Haliyal",
+  "Samagratha Library, Palaya Road, Honnavar",
+  "Diocese of Karwar, Uttara Kannada",
+  "Diocese of Karwar — Est. 1976",
+  "We Can Do All Things Through Him Who Strengthens Us (Phil 4:13)"
+];
+
+var galleryPlaqueMats = (function makeGalleryAtlases() {
+  var GRID = 8, PER = GRID * GRID;
+  function wrapText(ctx, text, maxW) {
+    var words = text.split(/\s+/), lines = [], cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? (cur + " " + words[i]) : words[i];
+      if (ctx.measureText(test).width <= maxW || !cur) { cur = test; }
+      else { lines.push(cur); cur = words[i]; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function drawStepped(ctx, x, y, w, h, n) {
+    ctx.beginPath();
+    ctx.moveTo(x + n, y); ctx.lineTo(x + w - n, y); ctx.lineTo(x + w - n, y + n); ctx.lineTo(x + w, y + n);
+    ctx.lineTo(x + w, y + h - n); ctx.lineTo(x + w - n, y + h - n); ctx.lineTo(x + w - n, y + h);
+    ctx.lineTo(x + n, y + h); ctx.lineTo(x + n, y + h - n); ctx.lineTo(x, y + h - n);
+    ctx.lineTo(x, y + n); ctx.lineTo(x + n, y + n); ctx.closePath();
+  }
+  function makeAtlas(slice, seed) {
+    var rand = mulberry32(seed);
+    var tex = makeTex(2048, 2048, function(ctx, W, H) {
+      ctx.fillStyle = "#1a0f07"; ctx.fillRect(0, 0, W, H);
+      var cell = W / GRID;
+      for (var i = 0; i < slice.length; i++) {
+        var r = Math.floor(i / GRID), c = i % GRID;
+        var x = c * cell + 4, y = r * cell + 4, tw = cell - 8, th = cell - 8;
+        // Deep dark-bronze ancient recessed panel with subtle warm center glow
+        var rg = ctx.createRadialGradient(x + tw * 0.5, y + th * 0.48, 12, x + tw * 0.5, y + th * 0.5, tw * 0.72);
+        rg.addColorStop(0, "#3a2312"); rg.addColorStop(0.65, "#29170b"); rg.addColorStop(1, "#190d05");
+        ctx.fillStyle = rg; ctx.fillRect(x, y, tw, th);
+        // Subtle antique hammered bronze grain
+        ctx.fillStyle = "rgba(218,168,78,0.045)";
+        for (var g = 0; g < 10; g++) ctx.fillRect(x + 6, y + rand() * (th - 12), tw - 12, 1.5);
+        // Solomonic stepped-corner antique gold border + 4 corner rosette studs
+        var pad = 12, notch = 16;
+        drawStepped(ctx, x + pad, y + pad, tw - pad * 2, th - pad * 2, notch);
+        ctx.strokeStyle = "rgba(222,175,84,0.68)"; ctx.lineWidth = 2.4; ctx.stroke();
+        drawStepped(ctx, x + pad + 4, y + pad + 4, tw - (pad + 4) * 2, th - (pad + 4) * 2, notch - 3);
+        ctx.strokeStyle = "rgba(222,175,84,0.28)"; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = "rgba(232,186,94,0.72)";
+        [[x+pad+7,y+pad+7],[x+tw-pad-7,y+pad+7],[x+pad+7,y+th-pad-7],[x+tw-pad-7,y+th-pad-7]].forEach(function(pt){
+          ctx.beginPath(); ctx.arc(pt[0], pt[1], 3.8, 0, Math.PI * 2); ctx.fill();
+        });
+        // Crisp engraved gold-leaf institution name & location
+        var label = slice[i], maxW = tw - 42, maxH = th - 46, fs = 23, lines = [];
+        while (fs >= 11) {
+          ctx.font = "700 " + fs + "px 'Palatino Linotype', 'Book Antiqua', Georgia, serif";
+          lines = wrapText(ctx, label, maxW);
+          var lh = fs * 1.26, wide = 0;
+          for (var li = 0; li < lines.length; li++) wide = Math.max(wide, ctx.measureText(lines[li]).width);
+          if (lines.length * lh <= maxH && wide <= maxW) break;
+          fs -= 1.5;
+        }
+        var lineH = fs * 1.26, sy = y + th / 2 - ((lines.length - 1) * lineH) / 2;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        for (var k = 0; k < lines.length; k++) {
+          var ty = sy + k * lineH;
+          ctx.fillStyle = "#100702"; ctx.fillText(lines[k], x + tw / 2 + 1.2, ty + 1.2);
+          ctx.fillStyle = "#f0cc76"; ctx.fillText(lines[k], x + tw / 2, ty);
+        }
+      }
+    });
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.56, metalness: 0.36 });
+  }
+  return [makeAtlas(INSTITUTIONS.slice(0, PER), 901), makeAtlas(INSTITUTIONS.slice(PER), 902)];
+})();
+
+var galleryPlaqueIdx = 0;
+function addGalleryPlaque(w, h, x, y, z, rotY, par, key) {
+  var idx = galleryPlaqueIdx % INSTITUTIONS.length;
+  galleryPlaqueIdx++;
+  var GRID = 8, PER = GRID * GRID;
+  var atlasIdx = Math.floor(idx / PER), local = idx % PER;
+  var r = Math.floor(local / GRID), c = local % GRID;
+  var geo = new THREE.PlaneGeometry(w, h);
+  var uv = geo.attributes.uv;
+  var eps = 0.0012;
+  var u0 = c / GRID + eps, u1 = (c + 1) / GRID - eps;
+  var v1 = 1 - r / GRID - eps, v0 = 1 - (r + 1) / GRID + eps;
+  for (var i = 0; i < uv.count; i++) {
+    uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+  }
+  var m = new THREE.Mesh(geo, galleryPlaqueMats[atlasIdx]);
+  m.position.set(x, y, z); m.rotation.y = rotY;
+  m.receiveShadow = true;
+  m.userData.infoKey = key; pickables.push(m);
+  par.add(m);
+}
+
+/* ============================================================================
+   LEVEL 1: LOWER BASTION TERRACE, COLONNADED GALLERY & TWIN FOREGROUND STAIRS (Y1 = 6.0)
+   Matches the exact bottom-left, bottom-center bastion & bottom-right stairs of armstrong_temple.jpg!
+   ============================================================================ */
+(function buildLevel1(){
+  // Main Lower Terrace Plinth (x = -56 to +98, z = -42 to +48)
+  box(154, Y1, 90, mStone, 21, Y1 / 2, 3, gLevel1, "lowerTerrace", 16, 2);
+  box(155.4, 0.5, 91.4, mTrim, 21, Y1 - 0.12, 3, gLevel1, "lowerTerrace");
+
+  var p1 = new THREE.Mesh(new THREE.PlaneGeometry(152, 88), tiledMat(mPave, 16, 10));
+  p1.rotation.x = -Math.PI / 2; p1.position.set(21, Y1 + 0.04, 3); p1.receiveShadow = true;
+  p1.userData.infoKey = "lowerTerrace"; pickables.push(p1);
+  gLevel1.add(p1);
+
+  // Projecting Foreground South Bastion Platform (bottom-center of infographic!)
+  box(26, Y1 + 0.3, 12, mStone, 12, (Y1 + 0.3)/2, 53.5, gLevel1, "lowerTerrace", 4, 2);
+  box(27.2, 0.45, 13.2, mTrim, 12, Y1 + 0.3, 53.5, gLevel1, "lowerTerrace");
+  // Stepped corner buttresses on the bastion
+  [-0.5, 24.5].forEach(function(bx){
+    box(2.2, Y1 + 0.6, 2.2, mStoneDark, bx, (Y1+0.6)/2, 59.6, gLevel1, "lowerTerrace");
+  });
+
+  // Uniform recessed gallery niches & pilasters wrapping ALL 4 SIDES of Level 1 (47 dark-bronze institution plaques)
+  // South (+Z = 48) & North (-Z = -42)
+  for (var px = -52; px <= 92; px += 8) {
+    // South face (continuous evenly spaced bays on both sides of the South Bastion)
+    if (Math.abs(px - 12) >= 15) {
+      box(1.8, Y1 + 0.25, 1.5, mStoneDark, px, Y1 / 2, 48.6, gLevel1, "lowerTerrace");
+      if (px + 4 < 94 && Math.abs(px + 4 - 12) >= 15) {
+        box(4.2, 4.1, 0.45, mWinDark, px + 4, Y0 + 2.8, 48.12, gLevel1, "lowerTerrace");
+        addGalleryPlaque(4.1, 4.0, px + 4, Y0 + 2.8, 48.37, 0, gLevel1, "lowerTerrace");
+      }
+    }
+    // North face (full matching run)
+    box(1.8, Y1 + 0.25, 1.5, mStoneDark, px, Y1 / 2, -42.6, gLevel1, "lowerTerrace");
+    if (px + 4 < 94) {
+      box(4.2, 4.1, 0.45, mWinDark, px + 4, Y0 + 2.8, -42.12, gLevel1, "lowerTerrace");
+      addGalleryPlaque(4.1, 4.0, px + 4, Y0 + 2.8, -42.37, Math.PI, gLevel1, "lowerTerrace");
+    }
+  }
+  // East (+X = 98, skip East stairs) & West (-X = -56)
+  for (var pz = -38; pz <= 44; pz += 8) {
+    if (Math.abs(pz - 12) >= 9.5) {
+      box(1.5, Y1 + 0.25, 1.8, mStoneDark, 98.6, Y1 / 2, pz, gLevel1, "lowerTerrace");
+      if (pz + 4 < 46 && Math.abs(pz + 4 - 12) >= 9.5) {
+        box(0.45, 4.1, 4.2, mWinDark, 98.12, Y0 + 2.8, pz + 4, gLevel1, "lowerTerrace");
+        addGalleryPlaque(4.1, 4.0, 98.37, Y0 + 2.8, pz + 4, Math.PI / 2, gLevel1, "lowerTerrace");
+      }
+    }
+    box(1.5, Y1 + 0.25, 1.8, mStoneDark, -56.6, Y1 / 2, pz, gLevel1, "lowerTerrace");
+    if (pz + 4 < 46) {
+      box(0.45, 4.1, 4.2, mWinDark, -56.12, Y0 + 2.8, pz + 4, gLevel1, "lowerTerrace");
+      addGalleryPlaque(4.1, 4.0, -56.37, Y0 + 2.8, pz + 4, -Math.PI / 2, gLevel1, "lowerTerrace");
+    }
+  }
+
+  // Crenelated stepped parapet along Level 1 front edge
+  box(54, 2.2, 1.8, mStone, -28, Y1 + 1.1, 47.1, gLevel1, "lowerTerrace", 6, 1);
+  addMerlons(gLevel1, -54, 47.1, -2, 47.1, Y1 + 2.2, 1.0, 2.5, 1.05, "lowerTerrace");
+
+  box(70, 2.2, 1.8, mStone, 62, Y1 + 1.1, 47.1, gLevel1, "lowerTerrace", 7, 1);
+  addMerlons(gLevel1, 27, 47.1, 96, 47.1, Y1 + 2.2, 1.0, 2.5, 1.05, "lowerTerrace");
+
+  // East parapet wall flanking East Stairs
+  box(1.8, 2.2, 26, mStone, 97.1, Y1 + 1.1, 34, gLevel1, "lowerTerrace", 3, 1);
+  addMerlons(gLevel1, 97.1, 22, 97.1, 46, Y1 + 2.2, 1.0, 2.5, 1.05, "lowerTerrace");
+  box(1.8, 2.2, 44, mStone, 97.1, Y1 + 1.1, -19, gLevel1, "lowerTerrace", 5, 1);
+  addMerlons(gLevel1, 97.1, -40, 97.1, 2, Y1 + 2.2, 1.0, 2.5, 1.05, "lowerTerrace");
+  // North & West parapet walls completing all 4 sides of Level 1
+  box(154, 2.2, 1.8, mStone, 21, Y1 + 1.1, -41.1, gLevel1, "lowerTerrace", 15, 1);
+  addMerlons(gLevel1, -54, -41.1, 96, -41.1, Y1 + 2.2, 1.0, 2.5, 1.05, "lowerTerrace");
+  box(1.8, 2.2, 90, mStone, -55.1, Y1 + 1.1, 3, gLevel1, "lowerTerrace", 9, 1);
+  addMerlons(gLevel1, -55.1, -40, -55.1, 46, Y1 + 2.2, 1.0, 2.5, 1.05, "lowerTerrace");
+
+  // Foreground Monumental South Bastion Gatehouse + Clean Biblical Pilgrim Approaches
+  buildInfographicGatehouse(gLevel1, 12, 49.0, Y1 + 0.3, 0, 1.02, "lowerTerrace");
+  buildStairs(gLevel1, 12, 65.0, Y0, Y1 + 0.3, 14, 12, 10, 0, "lowerTerrace");
+  buildStairs(gLevel1, 104.2, 12, Y0, Y1, 15, 11.5, 10, Math.PI / 2, "lowerTerrace");
+})();
+
+/* ============================================================================
+   LEVEL 2: INNER COURT OF THE PRIESTS — COLONNADED RETAINING WALL, ALTAR, SEA, 10 STANDS (Y2 = 12.2)
+   ============================================================================ */
+(function buildLevel2(){
+  // Main Raised Priests' Court Terrace (x = -48 to +88, z = -34 to +31)
+  box(136, Y2 - Y1, 65, mStone, 20, (Y1 + Y2) / 2, -1.5, gLevel2, "innerCourt", 15, 2);
+  box(137.4, 0.48, 66.4, mTrim, 20, Y2 - 0.1, -1.5, gLevel2, "innerCourt");
+
+  // Uniform Recessed Pillared Colonnade Gallery wrapping ALL 4 SIDES of Level 2 (54 dark-bronze institution plaques)
+  // South (+Z = 31) & North (-Z = -34)
+  for (var nx = -44; nx <= 82; nx += 6.4) {
+    // South face (skip Inner South Gatehouse & stairs)
+    if (Math.abs(nx - 12) >= 9.5) {
+      box(1.5, Y2 - Y1 + 0.12, 1.8, mStoneDark, nx, (Y1 + Y2)/2, 31.6, gLevel2, "innerCourt");
+      box(1.9, 0.4, 2.2, mTrim, nx, Y2 - 0.25, 31.6, gLevel2, "innerCourt");
+      if (nx + 3.2 < 85 && Math.abs(nx + 3.2 - 12) >= 9.5) {
+        box(4.2, 4.4, 0.55, mWinDark, nx + 3.2, Y1 + 2.4, 31.12, gLevel2, "innerCourt");
+        addGalleryPlaque(4.1, 4.3, nx + 3.2, Y1 + 2.4, 31.42, 0, gLevel2, "innerCourt");
+      }
+    }
+    // North face
+    box(1.5, Y2 - Y1 + 0.12, 1.8, mStoneDark, nx, (Y1 + Y2)/2, -34.6, gLevel2, "innerCourt");
+    box(1.9, 0.4, 2.2, mTrim, nx, Y2 - 0.25, -34.6, gLevel2, "innerCourt");
+    if (nx + 3.2 < 85) {
+      box(4.2, 4.4, 0.55, mWinDark, nx + 3.2, Y1 + 2.4, -34.12, gLevel2, "innerCourt");
+      addGalleryPlaque(4.1, 4.3, nx + 3.2, Y1 + 2.4, -34.42, Math.PI, gLevel2, "innerCourt");
+    }
+  }
+  // East (+X = 88) & West (-X = -48)
+  for (var nz = -31; nz <= 27; nz += 6.4) {
+    box(1.8, Y2 - Y1 + 0.12, 1.5, mStoneDark, 88.6, (Y1 + Y2)/2, nz, gLevel2, "innerCourt");
+    box(2.2, 0.4, 1.9, mTrim, 88.6, Y2 - 0.25, nz, gLevel2, "innerCourt");
+    if (nz + 3.2 < 29) {
+      box(0.55, 4.4, 4.2, mWinDark, 88.12, Y1 + 2.4, nz + 3.2, gLevel2, "innerCourt");
+      addGalleryPlaque(4.1, 4.3, 88.42, Y1 + 2.4, nz + 3.2, Math.PI / 2, gLevel2, "innerCourt");
+    }
+    box(1.8, Y2 - Y1 + 0.12, 1.5, mStoneDark, -48.6, (Y1 + Y2)/2, nz, gLevel2, "innerCourt");
+    box(2.2, 0.4, 1.9, mTrim, -48.6, Y2 - 0.25, nz, gLevel2, "innerCourt");
+    if (nz + 3.2 < 29) {
+      box(0.55, 4.4, 4.2, mWinDark, -48.12, Y1 + 2.4, nz + 3.2, gLevel2, "innerCourt");
+      addGalleryPlaque(4.1, 4.3, -48.42, Y1 + 2.4, nz + 3.2, -Math.PI / 2, gLevel2, "innerCourt");
+    }
+  }
+
+  var p2 = new THREE.Mesh(new THREE.PlaneGeometry(134, 63), tiledMat(mPave, 15, 8));
+  p2.rotation.x = -Math.PI / 2; p2.position.set(20, Y2 + 0.04, -1.5); p2.receiveShadow = true;
+  p2.userData.infoKey = "innerCourt"; pickables.push(p2);
+  gLevel2.add(p2);
+
+  // Continuous Stepped-Merlon Parapet along the South edge of Level 2
+  box(50, 2.1, 1.6, mStone, -22, Y2 + 1.05, 30.2, gLevel2, "innerCourt", 5, 1);
+  addMerlons(gLevel2, -46, 30.2, 2, 30.2, Y2 + 2.1, 0.9, 2.3, 0.95, "innerCourt");
+
+  box(64, 2.1, 1.6, mStone, 55, Y2 + 1.05, 30.2, gLevel2, "innerCourt", 6, 1);
+  addMerlons(gLevel2, 24, 30.2, 86, 30.2, Y2 + 2.1, 0.9, 2.3, 0.95, "innerCourt");
+
+  // North, West & East enclosing parapet walls completing all 4 sides of Level 2 (Priests' Court)
+  box(136, 3.2, 1.8, mStone, 20, Y2 + 1.6, -33.1, gLevel2, "innerCourt", 14, 1);
+  addMerlons(gLevel2, -47, -33.1, 87, -33.1, Y2 + 3.2, 1.0, 2.6, 0.95, "innerCourt");
+  box(1.8, 3.2, 65, mStone, -47.1, Y2 + 1.6, -1.5, gLevel2, "innerCourt", 7, 1);
+  addMerlons(gLevel2, -47.1, -33, -47.1, 30, Y2 + 3.2, 1.0, 2.6, 0.95, "innerCourt");
+  box(1.6, 2.1, 65, mStone, 87.2, Y2 + 1.05, -1.5, gLevel2, "innerCourt", 7, 1);
+  addMerlons(gLevel2, 87.2, -33, 87.2, 30, Y2 + 2.1, 0.9, 2.3, 0.95, "innerCourt");
+
+  // Inner South Twin-Tower Gatehouse + Broad Stone Steps (Level 1 → Level 2)
+  buildInfographicGatehouse(gLevel2, 12, 30.8, Y2, 0, 0.85, "innerCourt");
+  buildStairs(gLevel2, 12, 38.0, Y1, Y2, 12.5, 10.5, 10, 0, "innerCourt");
+
+  // --- TWO-STAGE STEPPED BRONZE ALTAR (EXACT ARMSTRONG INFOGRAPHIC REPLICA) + COBBLESTONE RAMP ---
+  var ag = new THREE.Group();
+  ag.position.set(68, Y2, 1);
+
+  // Stage 1: Wide Dressed-Stone Lower Base (20×20×7.6 cubits) with Cobblestone Walkable Ledge (Sovev)
+  box(21.2, 0.85, 21.2, mStoneDark, 0, 0.42, 0, ag, "altar", 4, 1);
+  box(20.0, 6.75, 20.0, mStone,     0, 4.22, 0, ag, "altar", 5, 3);
+  box(20.5, 0.34, 20.5, mTrim,      0, 7.62, 0, ag, "altar", 5, 1);
+  // Cobblestone-paved walkable Stage 1 ledge (Sovev)
+  box(20.1, 0.28, 20.1, mPave,      0, 7.82, 0, ag, "altar", 6, 6);
+
+  // 4 Curved Sculpted Stone Corner Horns (Keren) on the 4 OUTER CORNERS of Stage 1 (matching infographic!)
+  var hornShape = new THREE.Shape();
+  hornShape.moveTo(0, 0);
+  hornShape.lineTo(2.7, 0);
+  hornShape.quadraticCurveTo(2.5, 1.55, 0.45, 2.35);
+  hornShape.quadraticCurveTo(0.05, 1.35, 0, 0);
+  var hornGeo = new THREE.ExtrudeGeometry(hornShape, { depth: 1.05, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.12, bevelSegments: 2 });
+  hornGeo.translate(-1.35, 0, -0.52);
+  [
+    [-8.6, -8.6,  Math.PI * 0.75],
+    [ 8.6, -8.6,  Math.PI * 0.25],
+    [-8.6,  8.6, -Math.PI * 0.75],
+    [ 8.6,  8.6, -Math.PI * 0.25]
+  ].forEach(function(h){
+    var hm = new THREE.Mesh(hornGeo, mTrim);
+    hm.position.set(h[0], 7.9, h[1]);
+    hm.rotation.y = h[2];
+    hm.castShadow = true; hm.receiveShadow = true;
+    hm.userData.infoKey = "altar"; pickables.push(hm);
+    ag.add(hm);
+  });
+
+  // Stage 2: Stepped-In Upper Cobblestone Hearth Platform (14.4×14.4, rising to y = 10.0)
+  box(14.4, 2.05, 14.4, mStoneDark, 0, 8.95, 0, ag, "altar", 4, 1);
+  box(14.6, 0.24, 14.6, mTrim,      0, 9.96, 0, ag, "altar", 4, 1);
+  box(14.2, 0.18, 14.2, mPave,      0, 10.08, 0, ag, "altar", 5, 5);
+
+  // --- RITUAL ITEMS ON TOP OF STAGE 2 (EXACT INFOGRAPHIC REPLICA) ---
+  // 1. Two Stacked Firewood Piles on the West Side (NW large stack + SW flatter bundle)
+  function woodStack(wx, wz, cols, rows, len, rotY) {
+    var wg = new THREE.Group(); wg.position.set(wx, 10.18, wz); wg.rotation.y = rotY || 0;
+    for (var r = 0; r < rows; r++) {
+      var nCols = Math.max(1, cols - (r % 2));
+      for (var c = 0; c < nCols; c++) {
+        var lx = (c - (nCols - 1) / 2) * 0.48;
+        var ly = 0.24 + r * 0.42;
+        var lg = cyl(0.22, 0.25, len, mCedar, lx, ly, 0, wg, 7, "altar");
+        lg.rotation.x = Math.PI / 2;
+      }
+    }
+    ag.add(wg);
+  }
+  woodStack(-4.1, -3.9, 6, 4, 3.2, 0.15); // Back-west large woodpile
+  woodStack(-4.7,  1.6, 5, 2, 2.5, 0.08); // Front-west flatter firewood bundle
+
+  // 2. FOUR CATHOLIC ADVENT CANDLES ON EVERGREEN WREATH (Replacing the two fires; keeping both woodpiles!)
+  var advG = new THREE.Group();
+  advG.position.set(1.6, 10.18, 0.8);
+  var mEvergreen = new THREE.MeshStandardMaterial({ color: 0x265425, roughness: 0.88, metalness: 0.02 });
+  var mBerry     = new THREE.MeshStandardMaterial({ color: 0xb81d24, roughness: 0.4,  metalness: 0.1  });
+  var mPurpleWax = new THREE.MeshStandardMaterial({ color: 0x6a2c8a, roughness: 0.55, metalness: 0.04 });
+  var mRoseWax   = new THREE.MeshStandardMaterial({ color: 0xd9689a, roughness: 0.55, metalness: 0.04 });
+  var mWick      = new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: 0.95 });
+
+  // Lush circular evergreen Advent wreath resting on the cobblestone altar top
+  var wreath = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.56, 12, 32), mEvergreen);
+  wreath.rotation.x = Math.PI / 2;
+  wreath.position.y = 0.46;
+  wreath.castShadow = true; wreath.receiveShadow = true;
+  wreath.userData.infoKey = "altar"; pickables.push(wreath);
+  advG.add(wreath);
+  // Subtle gold ribbon bands & crimson holly berries accenting the evergreen wreath
+  for (var wb = 0; wb < 12; wb++) {
+    var wa = wb * (Math.PI * 2 / 12) + 0.25;
+    sph(0.18, (wb % 3 === 0) ? mGold : mBerry, Math.cos(wa) * 3.1, 0.92, Math.sin(wa) * 3.1, advG, "altar");
+  }
+
+  // Four Liturgical Advent Candles: 3 Purple (Hope, Peace, Love) + 1 Rose/Pink (Joy — 3rd Sunday)
+  var adventCandles = [
+    { ang: -Math.PI * 0.75, mat: mPurpleWax, h: 4.6, idx: 0 }, // Hope (Purple)
+    { ang: -Math.PI * 0.25, mat: mPurpleWax, h: 4.3, idx: 1 }, // Peace (Purple)
+    { ang:  Math.PI * 0.25, mat: mRoseWax,   h: 4.5, idx: 2 }, // Joy / Gaudete (Rose Pink)
+    { ang:  Math.PI * 0.75, mat: mPurpleWax, h: 4.1, idx: 3 }  // Love (Purple)
+  ];
+  adventCandles.forEach(function(c) {
+    var cx = Math.cos(c.ang) * 3.1, cz = Math.sin(c.ang) * 3.1;
+    // Ornate bronze & gold saucer holder
+    cyl(0.95, 0.78, 0.26, mBronze, cx, 0.88, cz, advG, 16, "altar");
+    cyl(0.84, 0.84, 0.14, mGold,   cx, 1.04, cz, advG, 16, "altar");
+    // Wax pillar candle
+    cyl(0.58, 0.62, c.h, c.mat, cx, 1.1 + c.h / 2, cz, advG, 18, "altar");
+    // Wick + flickering warm teardrop candle flame
+    var topY = 1.1 + c.h;
+    cyl(0.05, 0.05, 0.24, mWick, cx, topY + 0.12, cz, advG, 6, "altar");
+    var flOuter = sph(0.32, mFlame, cx, topY + 0.56, cz, advG, "altar");
+    flOuter.scale.set(0.75, 1.65, 0.75);
+    smokePuffs.push({ obj: flOuter, type: "flame", baseY: topY + 0.56, baseSy: 1.65, idx: c.idx });
+    var flCore = sph(0.18, mEmber, cx, topY + 0.44, cz, advG, "altar");
+    flCore.scale.set(0.7, 1.35, 0.7);
+  });
+  var advLight = new THREE.PointLight(0xffcf78, 0.85, 28, 1.5);
+  advLight.position.set(0, 6.2, 0);
+  advG.add(advLight);
+  ag.add(advG);
+
+  // (People removed from the altar top so the two fires & woodpiles stand cleanly)
+
+  // 4. Bronze Ash Basin & Offering Vessels on Stage 2 East/Back Edge
+  cyl(0.85, 0.65, 0.55, mBronze,     4.6, 10.45, -2.6, ag, 12, "altar");
+  cyl(0.65, 0.52, 0.45, mBronzeDark, 3.2, 10.40, -4.4, ag, 12, "altar");
+
+  // COBBLESTONE-PAVED TEXTURED STONE RAMP (Climbing smoothly from South court to Stage 2 top)
+  var rampRun = 17.6, rampRise = 9.95, rampDiag = Math.hypot(rampRun, rampRise), rampAng = Math.atan2(rampRise, rampRun);
+  for (var rs = 0; rs < 9; rs++) {
+    var frac = (rs + 0.5) / 9;
+    var rh = (1 - frac) * rampRise;
+    var zp = 7.2 + frac * rampRun;
+    if (rh > 0.3) box(10.0, rh, rampRun / 9 + 0.25, mStone, 0, rh / 2, zp, ag, "altar", 2, 1);
+  }
+  var rampDeck = box(10.2, 0.45, rampDiag, mPave, 0, rampRise / 2 + 0.05, 7.2 + rampRun / 2, ag, "altar", 4, 7);
+  rampDeck.rotation.x = rampAng;
+  for (var tc = 1; tc <= 12; tc++) {
+    var tf = tc / 13;
+    var ty = (1 - tf) * rampRise + 0.30;
+    var tz = 7.2 + tf * rampRun;
+    var cleat = box(9.8, 0.13, 0.32, mStoneDark, 0, ty, tz, ag, "altar", 2, 1);
+    cleat.rotation.x = rampAng;
+  }
+  [-5.4, 5.4].forEach(function(sx){
+    var curb = box(0.85, 0.95, rampDiag + 0.3, mStoneDark, sx, rampRise / 2 + 0.38, 7.2 + rampRun / 2, ag, "altar", 1, 5);
+    curb.rotation.x = rampAng;
+  });
+  gLevel2.add(ag);
+
+  // --- THE MOLTEN SEA ON 12 BRONZE OXEN (with clearly visible shimmering turquoise water!) ---
+  var sg = new THREE.Group();
+  sg.position.set(50, Y2, 20);
+  cyl(6.2, 6.6, 0.5, mStoneDark, 0, 0.25, 0, sg, 24, "sea");
+  for (var dir = 0; dir < 4; dir++) {
+    var bAng = dir * Math.PI / 2;
+    for (var j = -1; j <= 1; j++) {
+      var ang = bAng + j * 0.34;
+      var ox = new THREE.Group();
+      ox.position.set(Math.sin(ang) * 3.55, 0.5, Math.cos(ang) * 3.55);
+      ox.rotation.y = ang;
+      box(1.05, 1.15, 2.3, mBronzeDark, 0, 1.45, 0, ox, "sea");
+      box(0.84, 0.84, 0.92, mBronze, 0, 1.75, 1.35, ox, "sea");
+      cyl(0.06, 0.12, 0.75, mBronze, -0.44, 2.22, 1.55, ox, 6, "sea").rotation.z = 0.55;
+      cyl(0.06, 0.12, 0.75, mBronze,  0.44, 2.22, 1.55, ox, 6, "sea").rotation.z = -0.55;
+      [[-0.34,-0.72],[0.34,-0.72],[-0.34,0.72],[0.34,0.72]].forEach(function(l){
+        cyl(0.13, 0.15, 1.08, mBronzeDark, l[0], 0.54, l[1], ox, 6, "sea");
+      });
+      sg.add(ox);
+    }
+  }
+  cyl(5.2, 3.8, 3.6, mBronze, 0, 4.1, 0, sg, 28, "sea");
+  cyl(5.8, 5.2, 0.85, mBronze, 0, 6.25, 0, sg, 28, "sea");
+  cyl(5.55, 5.55, 0.2, mWater, 0, 6.62, 0, sg, 28, "sea");
+  gLevel2.add(sg);
+
+  // --- TEN WHEELED BRONZE STANDS (with clearly visible shimmering water in every basin!) ---
+  function buildStand(sx, sz) {
+    var st = new THREE.Group();
+    st.position.set(sx, Y2, sz);
+    [[-1.65,-1.45],[1.65,-1.45],[-1.65,1.45],[1.65,1.45]].forEach(function(w){
+      cyl(0.72, 0.72, 0.24, mBronzeDark, w[0], 0.72, w[1], st, 12, "stands").rotation.x = Math.PI / 2;
+    });
+    box(3.6, 2.65, 3.6, mBronze, 0, 2.15, 0, st, "stands");
+    box(3.9, 0.34, 3.9, mBronzeDark, 0, 3.58, 0, st, "stands");
+    cyl(1.3, 1.5, 0.8, mBronzeDark, 0, 4.12, 0, st, 14, "stands");
+    cyl(2.15, 1.32, 1.32, mBronze, 0, 5.12, 0, st, 16, "stands");
+    cyl(2.02, 2.02, 0.18, mWater, 0, 5.76, 0, st, 16, "stands");
+    gLevel2.add(st);
+  }
+  for (var si = 0; si < 5; si++) {
+    var sx = -18 + si * 10.6;
+    buildStand(sx,  19.8); // 5 South
+    buildStand(sx, -24.8); // 5 North
+  }
+})();
+
+/* ============================================================================
+   LEVEL 3: RAISED TEMPLE SANCTUARY, 3-STOREY SIDE CHAMBERS & 3D GOLD RELIEFS (Y3 = 15.6)
+   ============================================================================ */
+(function buildLevel3(){
+  // Raised Temple Podium (x = -40 to +43, z = -19 to +13)
+  box(83, Y3 - Y2, 32, mStone, 1.5, (Y2 + Y3) / 2, -3, gLevel3, "podium", 10, 1);
+  box(84.4, 0.45, 33.4, mTrim, 1.5, Y3 - 0.1, -3, gLevel3, "podium");
+
+  // Front Ceremonial Steps descending East from Porch (+X) to Priests' Court
+  buildStairs(gLevel3, 47.4, 0, Y2, Y3, 18.5, 9.2, 9, Math.PI / 2, "podium");
+
+  // --- MAIN TEMPLE WALLS (North & West standing; South clean low cutaway lip) ---
+  box(72, 30, 2.2, mStone, 4.5, Y3 + 15, -11.1, gLevel3, "hall", 9, 4);
+  box(73, 0.72, 2.7, mTrim, 4.5, Y3 + 30.1, -11.1, gLevel3, "hall");
+  addMerlons(gLevel3, -30, -11.1, 39, -11.1, Y3 + 30.5, 0.85, 2.2, 1.1, "hall");
+
+  // Interior Carved Gold Relief Walls + 3D Sculpted Golden Pilasters & Upper Cornice Frieze!
+  // (North Holy Place & Holy of Holies interior walls clad below in engraved gold-stone church & chapel panels)
+  box(38.6, 0.65, 0.45, mGoldBright, 9.95, Y3 + 29.1, -9.75, gLevel3, "hall");
+
+  for (var cw = 0; cw < 6; cw++) {
+    recessedWin(gLevel3, -4 + cw * 6.0, Y3 + 24.4, -12.22, 2.0, 4.2, Math.PI, "windows");
+  }
+
+  // West Rear Wall (x = -31): full-depth lower 20c sanctuary + stepped-back upper chamber clerestory
+  var wLowH = (Y_HH + 19.2) - Y3;
+  box(2.2, wLowH, 24.4, mStone, -31.1, Y3 + wLowH / 2, 0, gLevel3, "oracle", 4, 3);
+  var wUpH = (Y3 + 30.0) - (Y_HH + 19.2);
+  box(2.2, wUpH, 20.1, mStone, -31.1, (Y_HH + 19.2) + wUpH / 2, -2.15, gLevel3, "oracle", 4, 2);
+  box(2.7, 0.72, 20.7, mTrim, -31.1, Y3 + 30.1, -2.15, gLevel3, "oracle");
+  // (West Holy of Holies interior wall replaced below with 30 engraved gold-stone church panels)
+  [-7.4, -2.0, 3.4].forEach(function(ww) {
+    recessedWin(gLevel3, -32.22, Y3 + 24.2, ww, 2.2, 4.3, -Math.PI / 2, "windows");
+  });
+  addMerlons(gLevel3, -31.1, -10.5, -31.1, 7.2, Y3 + 30.5, 0.85, 2.2, 1.1, "oracle");
+
+  // Clean Low Cutaway Foundation Lip on South side
+  box(72, 1.25, 2.0, mStoneDark, 4.5, Y3 + 0.62, 11.1, gLevel3, "hall", 9, 1);
+
+  // --- THREE-STOREY STEPPED SIDE CHAMBERS (1 Kings 6:5–10 NRSV-CE: 3 storeys × 5c = 15c H; widths 5, 6, 7c) ---
+  var storeys = [
+    { y0: Y3,        h: 5.0, w: 5.0 },
+    { y0: Y3 + 5.0,  h: 5.0, w: 6.0 },
+    { y0: Y3 + 10.0, h: 5.0, w: 7.0 }
+  ];
+  storeys.forEach(function(st, idx) {
+    box(66, st.h, st.w, mStone, -2, st.y0 + st.h/2, -12.2 - st.w/2, gLevel3, "sideChambers", 8, 1);
+    box(66.6, 0.34, st.w + 0.3, mTrim, -2, st.y0 + st.h, -12.2 - st.w/2, gLevel3, "sideChambers");
+    box(st.w, st.h, 24.4 + st.w, mStone, -32.2 - st.w/2, st.y0 + st.h/2, -st.w/2, gLevel3, "sideChambers", 4, 1);
+    box(st.w + 0.3, 0.34, 25.0 + st.w, mTrim, -32.2 - st.w/2, st.y0 + st.h, -st.w/2, gLevel3, "sideChambers");
+    for (var wx = -28; wx <= 26; wx += 8.5) {
+      recessedWin(gLevel3, wx + (idx % 2) * 2.0, st.y0 + st.h * 0.54, -12.2 - st.w - 0.05, 1.45, 2.1, Math.PI, "sideChambers");
+    }
+    for (var wz = -8; wz <= 8; wz += 5.4) {
+      recessedWin(gLevel3, -32.2 - st.w - 0.05, st.y0 + st.h * 0.54, wz + (idx % 2) * 1.4, 1.5, 2.15, -Math.PI / 2, "sideChambers");
+    }
+  });
+  addMerlons(gLevel3, -38.8, -18.8, 30.5, -18.8, Y3 + 15.2, 0.72, 2.1, 0.95, "sideChambers");
+  addMerlons(gLevel3, -38.8, -18.5, -38.8, 11.4, Y3 + 15.2, 0.72, 2.1, 0.95, "sideChambers");
+
+  // --- PORCH / VESTIBULE EAST FACADE (x = +40) ---
+  box(2.0, 30, 5.2, mStone, 40.0, Y3 + 15, -8.6, gLevel3, "porch", 2, 4);
+  box(2.0, 30, 5.2, mStone, 40.0, Y3 + 15,  8.6, gLevel3, "porch", 2, 4);
+  box(2.0, 13.0, 12.2, mStone, 40.0, Y3 + 23.5, 0, gLevel3, "porch", 3, 2);
+  box(2.6, 0.85, 24.6, mTrim, 40.0, Y3 + 30.1, 0, gLevel3, "porch");
+  for (var pw = 0; pw < 4; pw++) {
+    recessedWin(gLevel3, 41.02, Y3 + 24.4, -6.3 + pw * 4.2, 1.75, 3.9, Math.PI / 2, "porch");
+  }
+  addMerlons(gLevel3, 40.0, -11.2, 40.0, 11.2, Y3 + 30.55, 0.85, 2.1, 1.15, "porch");
+
+  // Nave Entrance Partition (x = +30) & Open Gold-Overlaid Folding Doors
+  box(1.6, 30, 5.2, mStone, 30.0, Y3 + 15, -7.4, gLevel3, "porch", 2, 4);
+  box(1.6, 30, 5.2, mStone, 30.0, Y3 + 15,  7.4, gLevel3, "porch", 2, 4);
+  box(1.6, 13.5, 10.0, mStone, 30.0, Y3 + 23.25, 0, gLevel3, "porch", 2, 2);
+  // (East Holy Place interior piers & transom clad below in engraved gold-stone chapel panels)
+  box(2.4, 15.6, 0.36, mGoldWall, 32.1, Y3 + 7.8, -5.0, gLevel3, "porch", 1, 1);
+  box(2.4, 15.6, 0.36, mGoldWall, 34.4, Y3 + 7.8, -5.4, gLevel3, "porch", 1, 1);
+  box(2.4, 15.6, 0.36, mGoldWall, 32.1, Y3 + 7.8,  5.0, gLevel3, "porch", 1, 1);
+  box(2.4, 15.6, 0.36, mGoldWall, 34.4, Y3 + 7.8,  5.4, gLevel3, "porch", 1, 1);
+
+  // --- JACHIN (South/Right) & BOAZ (North/Left) BRONZE PILLARS ---
+  function buildPillar(px, pz) {
+    var pg = new THREE.Group(); pg.position.set(px, Y3, pz);
+    box(4.6, 0.68, 4.6, mTrim, 0, 0.34, 0, pg, "pillars");
+    cyl(2.08, 2.28, 0.78, mBronzeDark, 0, 1.05, 0, pg, 20, "pillars");
+    cyl(1.75, 1.92, 18.0, mBronze, 0, 10.45, 0, pg, 24, "pillars");
+    cyl(2.38, 1.85, 2.35, mBronze, 0, 20.6, 0, pg, 22, "pillars");
+    for (var row = 0; row < 2; row++) {
+      for (var p = 0; p < 16; p++) {
+        var pa = p * Math.PI * 2 / 16 + row * 0.2;
+        sph(0.23, mGold, Math.cos(pa) * 2.28, 19.8 + row * 1.08, Math.sin(pa) * 2.28, pg, "pillars");
+      }
+    }
+    cyl(3.05, 2.25, 2.55, mBronze, 0, 23.1, 0, pg, 22, "pillars");
+    cyl(2.8, 2.8, 0.36, mGold, 0, 24.45, 0, pg, 22, "pillars");
+    gLevel3.add(pg);
+  }
+  buildPillar(41.8,  5.4); // Jachin
+  buildPillar(41.8, -5.4); // Boaz
+
+  // --- FLOORS, ELEVATED HOLY OF HOLIES & EMBROIDERED VEIL ---
+  box(40, 0.32, 20, mFloorGold,  10, Y3 + 0.16, 0, gLevel3, "hall");
+  box(10, 0.32, 20, mPave,       35, Y3 + 0.16, 0, gLevel3, "porch", 2, 3);
+  box(20, Y_HH - Y3, 20, mStoneDark, -20, (Y3 + Y_HH)/2, 0, gLevel3, "oracle", 3, 1);
+  box(20, 0.25, 20, mFloorGold,  -20, Y_HH + 0.12, 0, gLevel3, "oracle");
+
+  for (var hs = 0; hs < 5; hs++) {
+    var sh = (hs + 1) * ((Y_HH - Y3) / 5);
+    box(0.92, sh, 11.4, mGold, -6.2 - hs * 0.85, Y3 + sh/2, 0, gLevel3, "veil");
+  }
+
+  box(1.2, 30, 4.8, mStone, -10.0, Y3 + 15, -7.6, gLevel3, "veil", 2, 4);
+  box(1.2, 30, 4.8, mStone, -10.0, Y3 + 15,  7.6, gLevel3, "veil", 2, 4);
+  box(1.2, 12.2, 10.8, mStone, -10.0, Y3 + 23.9, 0, gLevel3, "veil", 2, 2);
+  // (West Holy Place interior piers & transom clad below in engraved gold-stone chapel panels)
+  for (var vs = -1; vs <= 1; vs += 2) {
+    var curtain = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.58, 15.2, 12, 1, true, 0, Math.PI * 1.2), mVeil);
+    curtain.position.set(-10.1, Y_HH + 7.6, vs * 4.2);
+    curtain.rotation.y = vs > 0 ? 1.8 : -0.6;
+    curtain.userData.infoKey = "veil"; pickables.push(curtain);
+    gLevel3.add(curtain);
+  }
+  cyl(0.28, 0.28, 10.4, mGoldBright, -10.0, Y_HH + 15.2, 0, gLevel3, 10, "veil").rotation.x = Math.PI / 2;
+
+  // (Holy Place furnishings & Holy of Holies Ark/Cherubim cleared so both golden sanctuaries are open for the Christmas Crib & exhibits)
+
+  // --- HOLY OF HOLIES: 75 ENGRAVED GOLD-STONE CHURCH PANELS ON ALL 3 SIDE WALLS (WEST, NORTH, EAST) ---
+  (function buildChurchGoldPanels() {
+    var CHURCHES = [
+      "Christ the King Church, Murdeshwar",
+      "Holy Cross Church, Manki",
+      "Holy Cross Church, Shirali",
+      "Mary Mother of God Church, Kodani",
+      "Our Lady of Fatima Church, Madi",
+      "Our Lady of Lourdes Church, Bhatkal",
+      "Sacred Heart Church, Karikal",
+      "St. Anthony's Church, Ternamakki",
+      "St. Francis Xavier Church, Bailur",
+      "St. Joseph's Church, Lower Kasarkod",
+      "St. Sebastian's Church, Upper Kasarkod",
+      "Holy Cross Church, Castlerock",
+      "Holy Family Church, Joida",
+      "Holy Rosary Church, Yellapur",
+      "Mary Queen of Heaven Church, Gardolli-Wada",
+      "Our Lady of Miracles Church, Haliyal",
+      "Sacred Heart Church, Ambikanagar",
+      "St. Anne's Church, Yedoga",
+      "St. Anthony's Church, Dandeli",
+      "St. Anthony's Church, Gund",
+      "St. Anthony's Church, Gundolli",
+      "St. Francis Xavier Church, Hunshettikoppa",
+      "St. Joseph the Worker Church, Ambewadi",
+      "St. Joseph's Church, Kirwatti",
+      "St. Michael's Chapel, Kodse",
+      "St. Paul Mission, Bukkinkoppa",
+      "St. Sebastian's Church, Mangalwad",
+      "Holy Spirit Church, Allanki",
+      "Infant Jesus Church, Prabhatnagar",
+      "Little Flower of Jesus Church, Berolli-Nagre",
+      "Our Lady of Fatima Church, Molkod",
+      "Our Lady of Happy Death Church, Samsi",
+      "Our Lady of Remedies Church, Gundibala",
+      "Perpetual Succour Church, Hosad",
+      "San Salvador Church, Honavar",
+      "St. Anthony's Church, Mudkani",
+      "St. Francis Assisi Church, Hadinbal",
+      "St. Pedro Poveda Church, Shantinagar",
+      "St. Peter the Apostle Church, Sanamotto",
+      "St. Sebastian Church, Gerusoppa",
+      "St. Sebastian's Church, Matadakeri",
+      "St. Sebastian's Church, Mugwa",
+      "Cathedral of Assumption of Our Lady, Kajubag",
+      "Holy Redeemer Church, Angadi",
+      "Immaculate Conception Church, Sunkeri",
+      "Our Lady of Health Church, Mallapur",
+      "Our Lady of Piety Church, Halga",
+      "St. Anthony's Church, Kadra",
+      "St. Joseph's Church, Baad-Karwar",
+      "St. Joseph's Church, Sadashivgad",
+      "Holy Cross Church, Shirwad",
+      "Our Lady of Piety Church, Kone, Karwar",
+      "St. Anne's Church, Binaga",
+      "St. Francis Xavier Church, Amdalli",
+      "St. John the Evangelist Church, Chendia",
+      "Christ Light of the World Church, Madangeri",
+      "Holy Cross Church, Donihalla",
+      "Holy Rosary Church, Ankola",
+      "Infant Jesus Quasi Parish, Sunksal",
+      "Our Lady of Lourdes Church, Deevalli",
+      "Our Lady of the Sea Church, Bankikodla",
+      "St. Anthony Quasi Parish, Headbandar",
+      "St. Francis Xavier Church, Chandavar",
+      "St. John the Baptist Church, Kumta",
+      "St. Joseph's Church, Manaki",
+      "St. Joseph's Church, Mirjan",
+      "St. Vincent Pallotti Church, Kadle",
+      "Holy Rosary Church, Siddapur",
+      "Infant Jesus Church, Agasebagil",
+      "St. Anthony's Church, Sirsi",
+      "St. Francis Xavier Church, Sampkhand",
+      "St. John Bosco Church, Hubli Road, Sirsi",
+      "St. Rita's Church, Mundgod",
+      "St. Sebastian's Church, Manchikeri",
+      "Suvartha Mathe Chapel, Banavasi",
+      "Our Lady of Brotas Church, Anjediva Island"
+    ];
+
+    var CHAPELS = [
+      "St. Theresa Chapel, Kegdal",
+      "St. Anthony Chapel, Aversa",
+      "St. Joseph's Chapel, Muglihonda",
+      "St. Joseph's Chapel, Puravarga",
+      "Our Lady of Fatima Chapel, Madgeri",
+      "Holy Cross Chapel, Hebbankeri",
+      "Kujalli Substation, Mallapur",
+      "Kadtoka Substation, Chandavar",
+      "Ajjigadde Substation, Chandavar",
+      "Mooruru Substation, Chandavar",
+      "St. Anthony Mission, Wada",
+      "Our Lady of Mount Carmel, Gadgera",
+      "St. Francis Xavier Chapel, Agsalkatta",
+      "Monthi Mary Chapel, Kamtikoppa",
+      "Risen Christ the King Chapel, Dodkoppa",
+      "Fatima Chapel, Hosur",
+      "St. John Marie Vianney Chapel, Bhagwati",
+      "St. Martin de Porres Chapel, Balshettikoppa",
+      "Kalginkoppa Substation, Gundolli",
+      "Kumbarkoppa Substation, Gundolli",
+      "Gudmurgi Substation, Gundolli",
+      "Sambrani Substation, Gundolli",
+      "Kanshida Substation, Gundolli",
+      "Nilvani Substation, Gundolli",
+      "St. Francis Xavier Chapel, Kerwad",
+      "St. Joseph Chapel, Kesrolli",
+      "Our Lady of Lourdes Chapel, Tatwangi",
+      "Christ the King Chapel, Nagshettikoppa",
+      "St. Thomas Chapel, Kamdolli",
+      "Holy Cross Chapel, Xavier Galli",
+      "Holy Cross Chapel, Motto",
+      "Hereangadi Substation, Honavar",
+      "St. Paul Chapel, Kumbarwada",
+      "Bapeli Substation, Joida",
+      "Chapkhand Substation, Joida",
+      "Holy Trinity Chapel, Gotegalli",
+      "St. Lawrence Chapel, Tottilgundi",
+      "Holy Cross Chapel, Bellimakki",
+      "Holy Family Chapel, Hebbail",
+      "St. Thomas Chapel, Devalmakki",
+      "St. Anne's Chapel, Bilki",
+      "Our Lady of Fatima Chapel, Homnalli",
+      "Our Lady of Lourdes Chapel, Muthulmur",
+      "Mary Mother of God Chapel, Mainalli",
+      "Divine Mercy Chapel, Malagi",
+      "Our Lady of Health Chapel, Kavalgi",
+      "Christ the King Chapel, Ugginakeri",
+      "Risen Lord Chapel, Hegdekatta",
+      "St. Francis Xavier Chapel, Makheri",
+      "Our Lady of the Way Chapel, Adukatta",
+      "Holy Cross Chapel, Aigod",
+      "Our Lady of Fatima Chapel, Mavingundi",
+      "Infant Jesus Chapel, Manmane",
+      "Vandane Substation, Siddapur",
+      "Tyagli Substation, Siddapur",
+      "Suvartha Mathe Chapel, Sirsi",
+      "Holy Cross Chapel, Gadgeri",
+      "Our Lady of Fatima Chapel, Hulekal",
+      "Holy Spirit Chapel, Ekkambi",
+      "Christ the King Chapel, Kadwad",
+      "Kinner Substation, Sunkeri",
+      "Our Lady of Milagres Chapel, Kalsanamotto",
+      "Mother Theresa Chapel, Handli",
+      "St. Theresa Child Jesus Chapel, Ramapur",
+      "St. Anthony's Chapel, Bidrolli",
+      "Dehalli Substation, Yellapur",
+      "Telangar Substation, Yellapur",
+      "Vajralli Substation, Yellapur",
+      "Gadigadde Substation, Yellapur",
+      "Jambliben Substation, Yellapur",
+      "Taliben Substation, Yellapur",
+      "Gojgere Substation, Yellapur",
+      "Upalleshwar Substation, Yellapur",
+      "Arebail Substation, Yellapur",
+      "St. Anthony Chapel, Karwar",
+      "Krista Jyothi Catholic Chapel, Karwar",
+      "St. Francis of Assisi Chapel, Anjediva Island"
+    ];
+
+    function wrapLines(ctx, text, maxW) {
+      var words = text.split(/\s+/), lines = [], cur = "";
+      for (var i = 0; i < words.length; i++) {
+        var test = cur ? (cur + " " + words[i]) : words[i];
+        if (ctx.measureText(test).width <= maxW || !cur) {
+          cur = test;
+        } else {
+          lines.push(cur);
+          cur = words[i];
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function makeChurchPanelMat(list, cols, rows, cW, cH, seed) {
+      var rand = mulberry32(seed || 77);
+      function drawSteppedFrame(ctx, x, y, w, h, notch) {
+        ctx.beginPath();
+        ctx.moveTo(x + notch, y);
+        ctx.lineTo(x + w - notch, y);
+        ctx.lineTo(x + w - notch, y + notch);
+        ctx.lineTo(x + w, y + notch);
+        ctx.lineTo(x + w, y + h - notch);
+        ctx.lineTo(x + w - notch, y + h - notch);
+        ctx.lineTo(x + w - notch, y + h);
+        ctx.lineTo(x + notch, y + h);
+        ctx.lineTo(x + notch, y + h - notch);
+        ctx.lineTo(x, y + h - notch);
+        ctx.lineTo(x, y + notch);
+        ctx.lineTo(x + notch, y + notch);
+        ctx.closePath();
+      }
+      function drawRosette(ctx, cx, cy, r, fillCol, strokeCol) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = Math.max(0.8, r * 0.14);
+        for (var p = 0; p < 8; p++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 0.56, r * 0.24, r * 0.44, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      function drawPalmCrest(ctx, cx, cy, r, col) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.2, r * 0.14);
+        for (var a = -2; a <= 2; a++) {
+          ctx.beginPath();
+          ctx.moveTo(0, r * 0.35);
+          ctx.quadraticCurveTo(a * r * 0.45, -r * 0.25, a * r * 0.78, -r * 0.18 + Math.abs(a) * r * 0.14);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.45, 0); ctx.lineTo(-r * 0.85, 0);
+        ctx.moveTo( r * 0.85, 0); ctx.lineTo( r * 1.45, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      var map = makeTex(cW, cH, function(ctx, W, H) {
+        ctx.fillStyle = "#482b08";
+        ctx.fillRect(0, 0, W, H);
+        var cw = W / cols, ch = H / rows, gap = Math.max(6, Math.min(cw, ch) * 0.036);
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var idx = r * cols + c;
+            var x = c * cw + gap / 2, y = r * ch + gap / 2;
+            var tw = cw - gap, th = ch - gap;
+            var v = (rand() - 0.5) * 20;
+            // Ancient hammered-gold overlay with warm aged-bronze radial patina at edges
+            var rg = ctx.createRadialGradient(x + tw * 0.48, y + th * 0.46, Math.min(tw, th) * 0.08, x + tw * 0.5, y + th * 0.5, Math.max(tw, th) * 0.76);
+            rg.addColorStop(0,    "rgb(" + (238 + v | 0) + "," + (196 + v * 0.8 | 0) + "," + (98  + v * 0.5 | 0) + ")");
+            rg.addColorStop(0.62, "rgb(" + (210 + v | 0) + "," + (162 + v * 0.8 | 0) + "," + (66  + v * 0.5 | 0) + ")");
+            rg.addColorStop(1,    "rgb(" + (158 + v | 0) + "," + (112 + v * 0.8 | 0) + "," + (38  + v * 0.5 | 0) + ")");
+            ctx.fillStyle = rg;
+            ctx.fillRect(x, y, tw, th);
+
+            // Subtle underlying cedar woodgrain striations & hammered gold dimples (1 Kings 6:20-22)
+            ctx.fillStyle = "rgba(92,54,12,0.065)";
+            for (var wg = 0; wg < 14; wg++) {
+              ctx.fillRect(x + 4, y + rand() * (th - 8), tw - 8, 1.2 + rand() * 2.0);
+            }
+            for (var hd = 0; hd < 28; hd++) {
+              ctx.fillStyle = (hd % 2 === 0) ? "rgba(255,236,170,0.09)" : "rgba(74,42,8,0.09)";
+              ctx.beginPath();
+              ctx.arc(x + rand() * tw, y + rand() * th, 2 + rand() * 5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Heavy ancient stone-and-gold outer bevel
+            ctx.strokeStyle = "rgba(255,236,176,0.58)";
+            ctx.lineWidth = Math.max(2, gap * 0.42);
+            ctx.beginPath(); ctx.moveTo(x + 2, y + th - 2); ctx.lineTo(x + 2, y + 2); ctx.lineTo(x + tw - 2, y + 2); ctx.stroke();
+            ctx.strokeStyle = "rgba(68,38,8,0.78)";
+            ctx.beginPath(); ctx.moveTo(x + tw - 2, y + 2); ctx.lineTo(x + tw - 2, y + th - 2); ctx.lineTo(x + 2, y + th - 2); ctx.stroke();
+
+            // Solomonic stepped-corner inner cartouche border (Phoenician / First Temple architectural frame)
+            var pad = Math.max(8, Math.min(tw, th) * 0.068);
+            var notch = Math.max(8, Math.min(tw, th) * 0.078);
+            drawSteppedFrame(ctx, x + pad, y + pad, tw - pad * 2, th - pad * 2, notch);
+            ctx.strokeStyle = "rgba(86,48,10,0.68)";
+            ctx.lineWidth = Math.max(2.0, Math.min(tw, th) * 0.011);
+            ctx.stroke();
+            drawSteppedFrame(ctx, x + pad + 4, y + pad + 4, tw - (pad + 4) * 2, th - (pad + 4) * 2, Math.max(5, notch - 3));
+            ctx.strokeStyle = "rgba(255,232,162,0.45)";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Four carved open-flower lotus rosettes in the recessed stepped corners (1 Kings 6:29)
+            var rosR = Math.max(5, notch * 0.48);
+            var rc = [
+              [x + pad + notch * 0.46, y + pad + notch * 0.46],
+              [x + tw - pad - notch * 0.46, y + pad + notch * 0.46],
+              [x + pad + notch * 0.46, y + th - pad - notch * 0.46],
+              [x + tw - pad - notch * 0.46, y + th - pad - notch * 0.46]
+            ];
+            for (var ri = 0; ri < 4; ri++) {
+              drawRosette(ctx, rc[ri][0], rc[ri][1], rosR, "rgba(244,206,112,0.75)", "rgba(84,48,10,0.68)");
+            }
+
+            // Delicate top & bottom carved palm-frond medallions (1 Kings 6:29)
+            var crestR = Math.max(6, Math.min(tw, th) * 0.058);
+            drawPalmCrest(ctx, x + tw / 2, y + pad + crestR * 1.15, crestR, "rgba(104,60,12,0.42)");
+            ctx.save();
+            ctx.translate(x + tw / 2, y + th - pad - crestR * 1.15);
+            ctx.scale(1, -1);
+            drawPalmCrest(ctx, 0, 0, crestR, "rgba(104,60,12,0.42)");
+            ctx.restore();
+
+            // Chiseled ancient monument inscription centered neatly inside the cartouche
+            var name = list[idx];
+            if (name) {
+              var maxTextW = tw - pad * 3.4;
+              var maxTextH = th - (pad + crestR * 2.4) * 2.0;
+              var fontSize = Math.floor(Math.min(tw * 0.118, th * 0.175));
+              var lines = [];
+              while (fontSize >= 13) {
+                ctx.font = "700 " + fontSize + "px 'Palatino Linotype', 'Book Antiqua', Georgia, serif";
+                lines = wrapLines(ctx, name, maxTextW);
+                var lh = fontSize * 1.24;
+                var widest = 0;
+                for (var li = 0; li < lines.length; li++) widest = Math.max(widest, ctx.measureText(lines[li]).width);
+                if (lines.length * lh <= maxTextH && widest <= maxTextW) break;
+                fontSize -= 2;
+              }
+              var lineH = fontSize * 1.24;
+              var startY = y + th / 2 - ((lines.length - 1) * lineH) / 2;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              for (var k = 0; k < lines.length; k++) {
+                var ty = startY + k * lineH;
+                // Chiseled bright-gold bevel beneath the carved letters
+                ctx.fillStyle = "rgba(255,235,168,0.68)";
+                ctx.fillText(lines[k], x + tw / 2 + 1.5, ty + 1.5);
+                // Deep antique-bronze carved lettering
+                ctx.fillStyle = "#341a04";
+                ctx.fillText(lines[k], x + tw / 2, ty);
+              }
+            }
+          }
+        }
+      });
+      map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+      var bump = makeTex(cW / 2, cH / 2, function(ctx, W, H) {
+        ctx.fillStyle = "#141414"; ctx.fillRect(0, 0, W, H);
+        var cw = W / cols, ch = H / rows, gap = Math.max(3, Math.min(cw, ch) * 0.036);
+        for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+          var x = c * cw + gap / 2, y = r * ch + gap / 2, tw = cw - gap, th = ch - gap;
+          ctx.fillStyle = "#d4d4d4"; ctx.fillRect(x, y, tw, th);
+          var pad = Math.max(4, Math.min(tw, th) * 0.068);
+          var notch = Math.max(4, Math.min(tw, th) * 0.078);
+          drawSteppedFrame(ctx, x + pad, y + pad, tw - pad * 2, th - pad * 2, notch);
+          ctx.strokeStyle = "#525252"; ctx.lineWidth = 2.4; ctx.stroke();
+          var rosR = Math.max(2.5, notch * 0.45);
+          [
+            [x + pad + notch * 0.46, y + pad + notch * 0.46],
+            [x + tw - pad - notch * 0.46, y + pad + notch * 0.46],
+            [x + pad + notch * 0.46, y + th - pad - notch * 0.46],
+            [x + tw - pad - notch * 0.46, y + th - pad - notch * 0.46]
+          ].forEach(function(pt){
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(pt[0], pt[1], rosR * 0.75, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      });
+      bump.wrapS = bump.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshStandardMaterial({
+        map: map, bumpMap: bump, bumpScale: 0.34, roughness: 0.44, metalness: 0.66, color: 0xf7db8c
+      });
+    }
+
+    function addPanelPlane(w, h, mat, x, y, z, rotY, key) {
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      m.position.set(x, y, z); m.rotation.y = rotY;
+      m.receiveShadow = true;
+      m.userData.infoKey = key || "oracle"; pickables.push(m);
+      gLevel3.add(m);
+    }
+
+    // === HOLY OF HOLIES (76 CHURCHES): 30 West + 30 North + 16 East ===
+    addPanelPlane(20.0, 19.0, makeChurchPanelMat(CHURCHES.slice(0, 30),  5, 6, 2048, 2048, 101), -29.88, Y_HH + 9.5,   0.0,  Math.PI / 2, "oracle");
+    addPanelPlane(20.0, 19.0, makeChurchPanelMat(CHURCHES.slice(30, 60), 5, 6, 2048, 2048, 202), -20.0,  Y_HH + 9.5,  -9.88, 0,           "oracle");
+    addPanelPlane(4.8,  19.0, makeChurchPanelMat(CHURCHES.slice(60, 66), 1, 6, 768,  2048, 303), -10.65, Y_HH + 9.5,  -7.6, -Math.PI / 2, "oracle");
+    addPanelPlane(10.4,  4.0, makeChurchPanelMat(CHURCHES.slice(66, 70), 4, 1, 2048,  512, 404), -10.65, Y_HH + 17.0,  0.0, -Math.PI / 2, "oracle");
+    addPanelPlane(4.8,  19.0, makeChurchPanelMat(CHURCHES.slice(70, 76), 1, 6, 768,  2048, 505), -10.65, Y_HH + 9.5,   7.6, -Math.PI / 2, "oracle");
+    box(1.3, 15.4, 0.25, mGold, -10.0, Y_HH + 7.6, -5.22, gLevel3, "oracle");
+    box(1.3, 15.4, 0.25, mGold, -10.0, Y_HH + 7.6,  5.22, gLevel3, "oracle");
+    box(1.3, 0.25, 10.6, mGold, -10.0, Y_HH + 15.1, 0.0,  gLevel3, "oracle");
+
+    // === OUTER SANCTUARY / HOLY PLACE (77 CHAPELS & SUBSTATIONS): 14 West + 49 North + 14 East ===
+    // 1. West (Left) Wall facing +X into Holy Place (5 North pier + 4 upper transom + 5 South pier = 14)
+    addPanelPlane(4.8,  28.6, makeChurchPanelMat(CHAPELS.slice(0, 5),   1, 5,  768, 2048, 601), -9.32, Y3 + 14.6, -7.6,  Math.PI / 2, "hall");
+    addPanelPlane(10.4, 11.2, makeChurchPanelMat(CHAPELS.slice(5, 9),   2, 2, 1536, 1024, 602), -9.32, Y3 + 23.4,  0.0,  Math.PI / 2, "hall");
+    addPanelPlane(4.8,  28.6, makeChurchPanelMat(CHAPELS.slice(9, 14),  1, 5,  768, 2048, 603), -9.32, Y3 + 14.6,  7.6,  Math.PI / 2, "hall");
+    // 2. North (Back) Wall facing +Z into Holy Place (7 cols × 7 rows = 49 panels)
+    addPanelPlane(38.5, 28.6, makeChurchPanelMat(CHAPELS.slice(14, 63), 7, 7, 2048, 2048, 701),  9.95, Y3 + 14.6, -9.84, 0,           "hall");
+    // 3. East (Right) Wall facing -X into Holy Place (5 North pier + 4 upper transom + 5 South pier = 14)
+    addPanelPlane(5.0,  28.6, makeChurchPanelMat(CHAPELS.slice(63, 68), 1, 5,  768, 2048, 801), 29.12, Y3 + 14.6, -7.4, -Math.PI / 2, "hall");
+    addPanelPlane(9.8,  12.2, makeChurchPanelMat(CHAPELS.slice(68, 72), 2, 2, 1536, 1024, 802), 29.12, Y3 + 22.9,  0.0, -Math.PI / 2, "hall");
+    addPanelPlane(5.0,  28.6, makeChurchPanelMat(CHAPELS.slice(72, 77), 1, 5,  768, 2048, 803), 29.12, Y3 + 14.6,  7.4, -Math.PI / 2, "hall");
+    // Gold trim jambs lining the East Porch entrance reveals so zero stone brick shows inside the Holy Place
+    box(1.7, 16.6, 0.26, mGold, 30.0, Y3 + 8.4, -4.88, gLevel3, "hall");
+    box(1.7, 16.6, 0.26, mGold, 30.0, Y3 + 8.4,  4.88, gLevel3, "hall");
+    box(1.7, 0.26, 10.0, mGold, 30.0, Y3 + 16.6, 0.0,  gLevel3, "hall");
+  })();
+
+  // Stepped-Back Enclosed Upper Chamber above the 20-cubit Holy of Holies (1 Kings 6:20; 2 Chronicles 3:9)
+  // Full-depth Holy of Holies ceiling slab + exposed front stone terrace ledge with infographic border finishing
+  box(21.4, 0.72, 22.4, mCoffer, -20.5, Y_HH + 19.35, 0.4, gLevel3, "oracle", 3, 3);
+  box(22.6, 0.46, 5.2,  mPave,   -20.8, Y_HH + 19.85, 9.4, gLevel3, "oracle", 5, 2);
+  // Double-stepped cornice molding & corbels framing the South & West edges of the terrace ledge
+  box(23.1, 0.36, 1.35, mStoneDark, -20.8, Y_HH + 19.65, 11.75, gLevel3, "oracle");
+  box(23.5, 0.32, 1.65, mTrim,      -20.8, Y_HH + 19.98, 11.82, gLevel3, "oracle");
+  box(23.1, 0.75, 0.85, mStone,     -20.8, Y_HH + 20.52, 11.65, gLevel3, "oracle", 4, 1);
+  addMerlons(gLevel3, -31.8, 11.65, -10.0, 11.65, Y_HH + 20.9, 0.72, 2.0, 0.95, "oracle");
+  // West return border parapet & merlons connecting the terrace ledge to the stepped-back Upper Chamber
+  box(1.35, 0.36, 4.9,  mStoneDark, -31.85, Y_HH + 19.65, 9.55, gLevel3, "oracle");
+  box(1.55, 0.32, 5.1,  mTrim,      -31.92, Y_HH + 19.98, 9.55, gLevel3, "oracle");
+  box(0.85, 0.75, 4.6,  mStone,     -31.75, Y_HH + 20.52, 9.55, gLevel3, "oracle", 1, 1);
+  addMerlons(gLevel3, -31.75, 8.0, -31.75, 11.4, Y_HH + 20.9, 0.72, 1.7, 0.95, "oracle");
+  // Subtle decorative stone corbels beneath the terrace overhang
+  for (var tc2 = -30.5; tc2 <= -11.0; tc2 += 3.25) {
+    box(0.65, 0.85, 0.48, mTrim, tc2, Y_HH + 19.15, 12.15, gLevel3, "oracle");
+  }
+  // Recessed South (front) wall of Upper Chamber stepped back to z = +6.8 (behind the bordered terrace ledge!)
+  var ucBot = Y_HH + 19.6, ucTop = Y3 + 30.2, ucH = ucTop - ucBot, ucMid = (ucBot + ucTop) / 2;
+  box(22.8, ucH, 2.2, mStone, -20.8, ucMid, 6.8, gLevel3, "oracle", 4, 2);
+  // Double-stepped upper cornice band & decorative stone corbels beneath the stepped-back roof parapet
+  box(23.1, 0.34, 2.6, mStoneDark, -20.8, ucTop - 1.15, 6.8, gLevel3, "oracle");
+  box(23.5, 0.42, 2.9, mTrim,      -20.8, ucTop - 0.80, 6.8, gLevel3, "oracle");
+  for (var cb = -30.5; cb <= -11.0; cb += 3.25) {
+    box(0.72, 1.05, 0.55, mTrim, cb, ucTop - 1.62, 7.95, gLevel3, "oracle");
+  }
+  // Three deeply recessed upper clerestory windows on the stepped-back South Upper Chamber facade
+  for (var sw = -26; sw <= -14; sw += 6) {
+    recessedWin(gLevel3, sw, ucMid - 0.4, 7.92, 2.1, 3.6, 0, "windows");
+  }
+  // (East face of Upper Chamber above Veil is now clad in engraved gold-stone chapel panels above)
+
+  // --- COFFERED CEILING & STEPPED-BACK ROOF PARAPET (Full-depth over Holy Place; stepped back over Upper Chamber) ---
+  // 1. Holy Place & Porch roof/ceiling (x = -9.4 to +41.0, full depth z = -12.2 to +12.2)
+  box(50.2, 0.95, 22.8, mCoffer, 15.7, Y3 + 29.7, 0, gCeilings, "ceiling", 7, 4);
+  box(50.6, 0.75, 24.4, mStone,  15.8, Y3 + 30.5, 0, gCeilings, "ceiling", 7, 3);
+  box(50.6, 1.35, 1.1,  mTrim,   15.8, Y3 + 31.4, 11.55, gCeilings, "ceiling");
+  addMerlons(gCeilings, -9.4, 11.55, 40.0, 11.55, Y3 + 32.1, 0.75, 2.2, 1.05, "ceiling");
+  for (var cr = -6; cr <= 38; cr += 5.5) {
+    box(0.68, 0.68, 21.8, mCedar, cr, Y3 + 29.0, 0, gCeilings, "ceiling");
+  }
+  // 2. Stepped-back Upper Chamber roof/parapet (x = -32.1 to -9.4, stepped back to z = +7.9)
+  box(22.7, 0.95, 19.6, mCoffer, -20.75, Y3 + 29.7, -1.9, gCeilings, "ceiling", 3, 3);
+  box(22.9, 0.75, 20.1, mStone,  -20.75, Y3 + 30.5, -2.15, gCeilings, "ceiling", 3, 3);
+  box(22.9, 1.35, 1.1,  mTrim,   -20.75, Y3 + 31.4, 7.25, gCeilings, "ceiling");
+  addMerlons(gCeilings, -31.0, 7.25, -9.6, 7.25, Y3 + 32.1, 0.75, 2.2, 1.05, "ceiling");
+  // Short East return parapet connecting the stepped-back Upper Chamber roofline to the Holy Place front parapet
+  box(1.1, 1.35, 4.9, mTrim, -9.6, Y3 + 31.4, 9.4, gCeilings, "ceiling");
+  addMerlons(gCeilings, -9.6, 7.6, -9.6, 11.2, Y3 + 32.1, 0.75, 1.8, 1.05, "ceiling");
+  box(72, 30, 2.2, mStone, 4.5, Y3 + 15, 11.1, gSouthWall, "hall", 9, 4);
+})();
+
+/* ============================================================================
+   KARWAR DIOCESE CHARITABLE INITIATIVES (30 TRANSPARENT CUTOUT DIORAMAS)
+   15 around Level 0 (Ground Level) + 15 around Level 1 (First Floor Terrace); Level 2 kept clear!
+   ============================================================================ */
+(function buildInitiatives(){
+  var rawItems = window.INITIATIVES_DATA || [];
+  if (!rawItems.length) return;
+
+  // Put the 15 richest, cleanest-silhouette dioramas on the South front (6 Level 0 + 9 Level 1),
+  // and place lighter/white-heavy scenes on the East, North, and West sides/back.
+  var FRONT_FIRST = [
+    "Golden Jubilee", "Asha Kiran", "BPKS Child Sponsorship", "Amrat Talitha Kum",
+    "Catholic Education", "Bishop Supporting Youth",
+    "Career Guidance", "Community Skills", "Education, Therapy", "Inclusive Learning",
+    "Inclusive Sign Language", "Premanjali Home", "Rural Welfare", "SARPI Community", "Siddi Forest"
+  ];
+  function frontRank(it) {
+    for (var k = 0; k < FRONT_FIRST.length; k++) {
+      if (it.title.indexOf(FRONT_FIRST[k]) === 0) return k;
+    }
+    return 100;
+  }
+  var items = rawItems.slice().sort(function(a, b) {
+    var ra = frontRank(a), rb = frontRank(b);
+    return (ra !== rb) ? (ra - rb) : a.title.localeCompare(b.title);
+  });
+
+  // 15 Ground Level (Level 0, Y0) positions: 6 South front, 3 East, 3 North, 3 West
+  var L0_FRONT = [
+    { x: -46,   y: Y0, z:  57.5, r: 0,           w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: -30,   y: Y0, z:  57.5, r: 0,           w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: -14,   y: Y0, z:  57.5, r: 0,           w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x:  38,   y: Y0, z:  57.5, r: 0,           w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x:  56,   y: Y0, z:  57.5, r: 0,           w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x:  74,   y: Y0, z:  57.5, r: 0,           w: 12.6, lvl: "Level 0 (Ground Approach)" }
+  ];
+  var L0_SIDES = [
+    { x: 105.5, y: Y0, z:  34.0, r: Math.PI / 2, w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: 105.5, y: Y0, z: -10.0, r: Math.PI / 2, w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: 105.5, y: Y0, z: -30.0, r: Math.PI / 2, w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x:  56,   y: Y0, z: -49.5, r: Math.PI,     w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x:  14,   y: Y0, z: -49.5, r: Math.PI,     w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: -28,   y: Y0, z: -49.5, r: Math.PI,     w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: -63.5, y: Y0, z: -24.0, r:-Math.PI / 2, w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: -63.5, y: Y0, z:   4.0, r:-Math.PI / 2, w: 12.6, lvl: "Level 0 (Ground Approach)" },
+    { x: -63.5, y: Y0, z:  32.0, r:-Math.PI / 2, w: 12.6, lvl: "Level 0 (Ground Approach)" }
+  ];
+
+  // 15 First Floor Terrace (Level 1, Y1) positions: 9 South front, 2 East, 2 North, 2 West
+  var L1_FRONT = [
+    { x: -45,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x: -33,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x: -21,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  -9,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  32,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  45,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  58,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  71,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  84,   y: Y1, z:  39.2, r: 0,           w: 9.8,  lvl: "Level 1 (First Floor Terrace)" }
+  ];
+  var L1_SIDES = [
+    { x:  92.6, y: Y1, z:  26.0, r: Math.PI / 2, w: 9.6,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  92.6, y: Y1, z: -18.0, r: Math.PI / 2, w: 9.6,  lvl: "Level 1 (First Floor Terrace)" },
+    { x:  46,   y: Y1, z: -37.8, r: Math.PI,     w: 9.6,  lvl: "Level 1 (First Floor Terrace)" },
+    { x: -12,   y: Y1, z: -37.8, r: Math.PI,     w: 9.6,  lvl: "Level 1 (First Floor Terrace)" },
+    { x: -51.8, y: Y1, z: -14.0, r:-Math.PI / 2, w: 9.6,  lvl: "Level 1 (First Floor Terrace)" },
+    { x: -51.8, y: Y1, z:  16.0, r:-Math.PI / 2, w: 9.6,  lvl: "Level 1 (First Floor Terrace)" }
+  ];
+  // First 15 (front showcase) → 6 Level 0 South + 9 Level 1 South; remaining 15 → 9 Level 0 sides/back + 6 Level 1 sides/back
+  var SLOTS = L0_FRONT.concat(L1_FRONT, L0_SIDES, L1_SIDES);
+
+  // Strict pure-white studio cutout: only removes neutral pure white connected to top/left/right edges
+  // above the stone base (preserves white robes, shirts, banners, houses & bases completely!)
+  function makeCutoutCanvas(img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, w, h);
+    var id = ctx.getImageData(0, 0, w, h), d = id.data;
+    var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+    var soft = 245, thresh = 251, maxChroma = 9, maxY = Math.floor(h * 0.86);
+    function isPureWhite(idx) {
+      var o = idx * 4, r = d[o], g = d[o + 1], b = d[o + 2];
+      var hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      var lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      return lo >= soft && (hi - lo) <= maxChroma;
+    }
+    for (var x = 0; x < w; x++) {
+      if (!vis[x] && isPureWhite(x)) { vis[x] = 1; q[tail++] = x; }
+    }
+    for (var y = 0; y < maxY; y++) {
+      var l0 = y * w, r0 = y * w + (w - 1);
+      if (!vis[l0] && isPureWhite(l0)) { vis[l0] = 1; q[tail++] = l0; }
+      if (!vis[r0] && isPureWhite(r0)) { vis[r0] = 1; q[tail++] = r0; }
+    }
+    while (head < tail) {
+      var cur = q[head++], o = cur * 4;
+      var lum = (d[o] + d[o + 1] + d[o + 2]) / 3;
+      d[o + 3] = (lum >= thresh) ? 0 : Math.max(0, Math.min(255, ((thresh - lum) / (thresh - soft)) * 255 | 0));
+      var cx = cur % w, cy = (cur / w) | 0;
+      if (cx > 0     && !vis[cur - 1] && isPureWhite(cur - 1)) { vis[cur - 1] = 1; q[tail++] = cur - 1; }
+      if (cx < w - 1 && !vis[cur + 1] && isPureWhite(cur + 1)) { vis[cur + 1] = 1; q[tail++] = cur + 1; }
+      if (cy > 0     && !vis[cur - w] && isPureWhite(cur - w)) { vis[cur - w] = 1; q[tail++] = cur - w; }
+      if (cy < maxY  && !vis[cur + w] && isPureWhite(cur + w)) { vis[cur + w] = 1; q[tail++] = cur + w; }
+    }
+    ctx.putImageData(id, 0, 0);
+    return c;
+  }
+
+  items.forEach(function(item, i) {
+    var sl = SLOTS[i]; if (!sl) return;
+    var infoKey = "init_" + i;
+    var w = sl.w, h = +(w * (2 / 3)).toFixed(2), baseH = (sl.y === Y0) ? 0.55 : 0.42;
+    INFO[infoKey] = {
+      tag: sl.lvl + " • Karwar Diocese Initiative",
+      name: item.title,
+      level: sl.lvl,
+      verse: "Diocese of Karwar — 50 Years of Charitable Ministry (1976–2026)",
+      cubits: { L: +(w.toFixed(1)), W: 2.2, H: +(h.toFixed(1)) },
+      desc: "Sculpted diocesan diorama depicting '" + item.title + "' placed on " + sl.lvl + " as part of the Karwar Catholic Diocese Golden Jubilee exhibit.",
+      note: "Double-click to zoom right up to this initiative diorama."
+    };
+
+    var g = new THREE.Group();
+    g.position.set(sl.x, sl.y + 0.04, sl.z);
+    g.rotation.y = sl.r;
+    // Dressed-stone display plinth under each diorama
+    box(w * 0.96, baseH, 2.2, mStoneDark, 0, baseH / 2, 0, g, infoKey, 2, 1);
+    box(w * 1.0,  0.14,  2.4, mTrim,      0, baseH + 0.06, 0, g, infoKey);
+
+    var mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.65, metalness: 0.04,
+      transparent: true, alphaTest: 0.32, side: THREE.DoubleSide
+    });
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.set(0, baseH + h / 2 + 0.05, 0);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.infoKey = infoKey; pickables.push(mesh);
+    g.add(mesh);
+    gInitiatives.add(g);
+
+    var img = new Image();
+    img.onload = function() {
+      var cut = makeCutoutCanvas(img);
+      var tex = new THREE.CanvasTexture(cut);
+      tex.anisotropy = 8;
+      mat.map = tex;
+      mat.needsUpdate = true;
+    };
+    img.src = item.src;
+  });
+})();
+
+/* ============================================================================
+   CATHOLIC CHRISTMAS CRIB (33 HAND-PAINTED NATIVITY STATUES ACROSS THE TEMPLE)
+   - Holy of Holies: Infant Jesus in Golden Ark Manger, Mother Mary, St. Joseph, Ox & Donkey
+   - Veranda above Holy of Holies: Gloria Angel + Star of Bethlehem crowning the Temple
+   - Outer Sanctuary (Holy Place): Three Kings in front + Musicians & Kneeling Shepherd
+   - Level 2 (Priests' Court): Shepherds, Pilgrims, Water-Bearer & Lambs
+   - Level 0 (Ground Level): Magi's 3 Camels, 2 Camel Attendants, resting Ox & Donkey
+   ============================================================================ */
+(function buildChristmasCrib(){
+  var C = window.CRIB_DATA || {};
+  if (!Object.keys(C).length) return;
+
+  // Low golden-cedar cradle dais beneath Infant Jesus in the Holy of Holies
+  box(6.4, 0.30, 4.8, mCedar, -20.0, Y_HH + 0.38, 0.8, gCrib, "crib_0");
+  box(6.7, 0.14, 5.1, mGold,  -20.0, Y_HH + 0.56, 0.8, gCrib, "crib_0");
+  var cribGlow = new THREE.PointLight(0xffdc88, 1.15, 34, 1.5);
+  cribGlow.position.set(-20.0, Y_HH + 8.5, 3.0);
+  gCrib.add(cribGlow);
+  var starGlow = new THREE.PointLight(0xffe494, 0.95, 42, 1.4);
+  starGlow.position.set(-20.8, Y3 + 38.5, 8.5);
+  gCrib.add(starGlow);
+
+  var CRIB_LIST = [
+    // --- HOLY OF HOLIES (Y_HH = 18.6) — ALL FACING INWARD TOWARD INFANT JESUS ---
+    { f: "Sleeping Infant Jesus in Golden Ark Manger.png", name: "Infant Jesus in the Golden Ark Manger", lvl: "Holy of Holies (Center)",      x: -20.0, y: Y_HH + 0.58, z:  0.8, h:  4.9, r:  0.0,  tiltX: -0.24 },
+    { f: "Mother Mary in prayer.png",                      name: "Mother Mary in Prayer",                 lvl: "Holy of Holies (Left)",        x: -24.4, y: Y_HH + 0.25, z: -0.6, h: 10.6, r:  0.18, flip: false },
+    { f: "Saint Joseph, Full-Length Nativity Statue.png",  name: "Saint Joseph",                          lvl: "Holy of Holies (Right)",       x: -15.4, y: Y_HH + 0.25, z: -0.6, h: 11.4, r: -0.18, flip: false },
+    { f: "Peaceful ox nativity statue-2.png",              name: "Peaceful Nativity Ox",                  lvl: "Holy of Holies (Back Left)",   x: -25.4, y: Y_HH + 0.25, z: -5.8, h:  7.0, r:  0.25, flip: false },
+    { f: "Peaceful Nativity Donkey Statue-6.png",          name: "Peaceful Nativity Donkey",              lvl: "Holy of Holies (Back Right)",  x: -14.6, y: Y_HH + 0.25, z: -5.8, h:  6.8, r: -0.25, flip: true  },
+
+    // --- VERANDA ABOVE HOLY OF HOLIES, ROOF & WEST TERRACE — 4 STATUES ---
+    { f: "Gloria angel with open wings-5.png",                    name: "Gloria Angel (Above Holy of Holies)", lvl: "Upper Veranda Terrace",   x: -20.8, y: Y_HH + 20.1, z:  9.5, h: 11.4, r: 0.0, flip: false },
+    { f: "Radiant antique-gold Star of Bethlehem statue-2.png",   name: "Star of Bethlehem",                   lvl: "Temple Roof Crown",       x: -20.8, y: Y3 + 32.8,   z:  7.3, h:  9.2, r: 0.0, flip: false },
+    { f: "Ivory herald angel with trumpet-7.png",                 name: "Herald Angel with Trumpet",           lvl: "Holy Place Roofline",     x:  15.0, y: Y3 + 31.1,   z: 10.2, h:  9.6, r: 0.0, flip: true  },
+    { f: "Guardian Cherubim with Gilded Wings-1.png",             name: "Guardian Angel (West Terrace)",       lvl: "West Side-Chamber Roof",  x: -35.6, y: Y3 + 15.2,   z:  5.5, h:  8.8, r: 0.2, flip: false },
+
+    // --- OUTER SANCTUARY / HOLY PLACE (Y3 = 15.6) — ALL FLIPPED TO FACE LEFT TOWARD HOLY OF HOLIES ---
+    { f: "King Melchior with Golden Vessel.png",                  name: "King Melchior (Gift of Gold)",        lvl: "Outer Sanctuary (Front)", x:   1.5, y: Y3 + 0.32,   z:  2.6, h: 10.8, r: -0.12, flip: true },
+    { f: "King Caspar with Frankincense Vessel-4.png",            name: "King Caspar (Gift of Frankincense)",  lvl: "Outer Sanctuary (Front)", x:  10.0, y: Y3 + 0.32,   z:  3.2, h: 10.8, r: -0.10, flip: true },
+    { f: "King Balthazar with Ornate Myrrh Vessel-1.png",         name: "King Balthazar (Gift of Myrrh)",      lvl: "Outer Sanctuary (Front)", x:  18.5, y: Y3 + 0.32,   z:  2.6, h: 10.8, r: -0.14, flip: true },
+    { f: "Kneeling Shepherd with Wooden Crook-2.png",             name: "Kneeling Shepherd",                   lvl: "Outer Sanctuary (Veil)",  x:  -4.5, y: Y3 + 0.32,   z: -3.8, h:  8.0, r: -0.18, flip: true },
+
+    // --- LEVEL 2: PRIESTS' COURT (Y2 = 12.2) — LEFT SIDE FACES RIGHT, RIGHT SIDE FACES LEFT TOWARD HOLY OF HOLIES ---
+    // West / Left Plaza of Level 2 (x < -20 → face RIGHT toward Holy of Holies)
+    { f: "Lantern-bearing pilgrim nativity statue-1.png",         name: "Lantern-Bearing Pilgrim",             lvl: "Level 2 (West Court)",        x: -38.0, y: Y2 + 0.04, z:  18.5, h:  9.0, r:  0.22, flip: false },
+    { f: "Standing white ewe nativity statue-5.png",              name: "Standing White Ewe",                  lvl: "Level 2 (West Court)",        x: -32.0, y: Y2 + 0.04, z:  22.5, h:  5.4, r:  0.15, flip: false },
+    { f: "Young Shepherd with Wooden Flute-1.png",                name: "Shepherd Playing Flute",              lvl: "Level 2 (West Court)",        x: -27.5, y: Y2 + 0.04, z:  16.5, h:  9.4, r:  0.18, flip: false },
+    { f: "Peaceful ox nativity statue-5.png",                     name: "Resting Ox (West Court)",             lvl: "Level 2 (West Court)",        x: -42.0, y: Y2 + 0.04, z:   2.0, h:  8.0, r:  0.45, flip: false },
+    // South-Center Promenade & Front Angels Framing Holy of Holies
+    { f: "Hand-painted nativity lamb statue-7.png",               name: "Nativity Lamb",                       lvl: "Level 2 (South Court)",       x: -16.5, y: Y2 + 0.04, z:  25.0, h:  4.8, r: -0.10, flip: true  },
+    { f: "Hand-painted Little Drummer Boy statue-2.png",          name: "Little Drummer Boy",                  lvl: "Level 2 (South Court)",       x:  -9.5, y: Y2 + 0.04, z:  25.5, h:  7.8, r: -0.14, flip: true  },
+    { f: "Guardian Cherub with Gilded Wings-14.png",              name: "Guardian Angel (Crib Front Left)",    lvl: "Holy of Holies (Front Left)", x: -27.2, y: Y_HH + 0.25, z: 7.4, h:  7.4, r:  0.22, flip: false },
+    { f: "Guardian Cherub with Gilded Wings-8.png",               name: "Guardian Angel (Crib Front Right)",   lvl: "Holy of Holies (Front Right)",x: -12.8, y: Y_HH + 0.25, z: 7.4, h:  7.4, r: -0.22, flip: true  },
+    { f: "Hand-painted nativity basket bearer-10.png",            name: "Nativity Basket Bearer",              lvl: "Level 2 (South Court)",       x:  32.5, y: Y2 + 0.04, z:  23.0, h:  8.8, r: -0.14, flip: true  },
+    // East / Right Courtyard (x > -20 → face LEFT toward Holy of Holies)
+    { f: "Water-Bearer Pilgrim Nativity Statue-6.png",            name: "Water-Bearer Pilgrim",                lvl: "Level 2 (Beside Molten Sea)", x:  41.5, y: Y2 + 0.04, z:  20.0, h:  8.8, r: -0.15, flip: true  },
+    { f: "Christmas crib shepherd with lamb-4.png",               name: "Shepherd Carrying Lamb",              lvl: "Level 2 (East Court)",        x:  55.5, y: Y2 + 0.04, z:   8.5, h:  9.0, r: -0.20, flip: true  },
+    { f: "Hand-painted black-faced nativity sheep-4.png",         name: "Black-Faced Nativity Sheep",          lvl: "Level 2 (Beside Altar Ramp)", x:  59.5, y: Y2 + 0.04, z:  24.5, h:  5.4, r: -0.15, flip: true  },
+    { f: "Reverent Christmas-crib bagpiper statue-3.png",         name: "Christmas Crib Bagpiper",             lvl: "Level 2 (East Altar Plaza)",  x:  81.0, y: Y2 + 0.04, z:  23.5, h:  9.6, r: -0.25, flip: true  },
+    { f: "Elderly Pilgrim Nativity Statue-3.png",                 name: "Elderly Pilgrim",                     lvl: "Level 2 (NE Altar Plaza)",    x:  81.5, y: Y2 + 0.04, z: -14.5, h:  9.0, r: -0.40, flip: true  },
+
+    // --- LEVEL 0: GROUND LEVEL (Y0 = 0.0) — MAGI'S CAMEL CARAVAN & RESTING DONKEY FACING TEMPLE ---
+    { f: "Magi's Camel Nativity Statue.png",                      name: "Magi's Caravan Camel",                lvl: "Level 0 (Ground Approach)",   x:  85.5, y: Y0 + 0.04, z:  54.0, h: 11.4, r: -0.22, flip: false },
+    { f: "Kneeling Camel of the Magi-12.png",                     name: "Kneeling Camel of the Magi",          lvl: "Level 0 (Ground Approach)",   x:  94.5, y: Y0 + 0.04, z:  59.5, h:  8.4, r: -0.30, flip: false },
+    { f: "Third Camel for the Magi’s Procession-11.png",          name: "Third Procession Camel",              lvl: "Level 0 (Ground Approach)",   x:  92.0, y: Y0 + 0.04, z:  44.0, h: 11.0, r: -0.18, flip: false },
+    { f: "Nativity Camel Attendant with Coiled Rope-9.png",       name: "Camel Attendant with Rope",           lvl: "Level 0 (Ground Approach)",   x:  79.5, y: Y0 + 0.04, z:  59.0, h:  8.6, r: -0.15, flip: true  },
+    { f: "Nativity camel attendant statue-13.png",                name: "Camel Caravan Attendant",             lvl: "Level 0 (Ground Approach)",   x: 100.0, y: Y0 + 0.04, z:  50.5, h:  8.6, r: -0.25, flip: true  },
+    { f: "Reverent Nativity Donkey Sculpture-3.png",              name: "Resting Donkey (Ground Court)",       lvl: "Level 0 (Ground Approach)",   x: -58.5, y: Y0 + 0.04, z:  54.0, h:  7.4, r:  0.28, flip: false }
+  ];
+
+  // Preserve native PNG transparency, remove any opaque white backdrop, tight-crop empty margins, and optionally flip horizontally
+  function prepStatueCanvas(img, flipX) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var ctx = c.getContext("2d");
+    if (flipX) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(img, 0, 0, w, h);
+    var id = ctx.getImageData(0, 0, w, h), d = id.data;
+    if (!(d[3] < 20 && d[(w - 1) * 4 + 3] < 20)) {
+      var vis = new Uint8Array(w * h), q = new Int32Array(w * h), head = 0, tail = 0;
+      var soft = 244, thresh = 250, maxChroma = 10;
+      function isWhite(idx) {
+        var o = idx * 4, r = d[o], g = d[o + 1], b = d[o + 2];
+        var hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        var lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        return lo >= soft && (hi - lo) <= maxChroma;
+      }
+      for (var x = 0; x < w; x++) {
+        var t0 = x, b0 = (h - 1) * w + x;
+        if (!vis[t0] && isWhite(t0)) { vis[t0] = 1; q[tail++] = t0; }
+        if (!vis[b0] && isWhite(b0)) { vis[b0] = 1; q[tail++] = b0; }
+      }
+      for (var y = 0; y < h; y++) {
+        var l0 = y * w, r0 = y * w + (w - 1);
+        if (!vis[l0] && isWhite(l0)) { vis[l0] = 1; q[tail++] = l0; }
+        if (!vis[r0] && isWhite(r0)) { vis[r0] = 1; q[tail++] = r0; }
+      }
+      while (head < tail) {
+        var cur = q[head++], o = cur * 4;
+        var lum = (d[o] + d[o + 1] + d[o + 2]) / 3;
+        d[o + 3] = (lum >= thresh) ? 0 : Math.max(0, Math.min(255, ((thresh - lum) / (thresh - soft)) * 255 | 0));
+        var cx = cur % w, cy = (cur / w) | 0;
+        if (cx > 0     && !vis[cur - 1] && isWhite(cur - 1)) { vis[cur - 1] = 1; q[tail++] = cur - 1; }
+        if (cx < w - 1 && !vis[cur + 1] && isWhite(cur + 1)) { vis[cur + 1] = 1; q[tail++] = cur + 1; }
+        if (cy > 0     && !vis[cur - w] && isWhite(cur - w)) { vis[cur - w] = 1; q[tail++] = cur - w; }
+        if (cy < h - 1 && !vis[cur + w] && isWhite(cur + w)) { vis[cur + w] = 1; q[tail++] = cur + w; }
+      }
+      ctx.putImageData(id, 0, 0);
+    }
+    var minX = w, minY = h, maxX = 0, maxY = 0;
+    for (var py = 0; py < h; py++) {
+      for (var px = 0; px < w; px++) {
+        if (d[(py * w + px) * 4 + 3] > 35) {
+          if (px < minX) minX = px; if (px > maxX) maxX = px;
+          if (py < minY) minY = py; if (py > maxY) maxY = py;
+        }
+      }
+    }
+    if (maxX > minX && maxY > minY) {
+      var cw = maxX - minX + 1, ch = maxY - minY + 1;
+      var out = document.createElement("canvas"); out.width = cw; out.height = ch;
+      out.getContext("2d").drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+      return out;
+    }
+    return c;
+  }
+
+  CRIB_LIST.forEach(function(it, idx) {
+    var rec = C[it.f]; if (!rec) return;
+    var infoKey = "crib_" + idx;
+    INFO[infoKey] = {
+      tag: "Catholic Christmas Crib • " + it.lvl,
+      name: it.name,
+      level: it.lvl,
+      verse: "Luke 2:1–20; Matthew 2:1–12 (NRSV-CE)",
+      cubits: { H: it.h },
+      desc: "Hand-painted Nativity statue of " + it.name + " placed in " + it.lvl + " of King Solomon's Temple.",
+      note: "Double-click to focus closely on this Christmas crib figure."
+    };
+    var mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.58, metalness: 0.05,
+      transparent: true, alphaTest: 0.25, side: THREE.DoubleSide
+    });
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(it.h * 0.67, it.h), mat);
+    mesh.position.set(it.x, it.y + it.h / 2 * Math.cos(it.tiltX || 0), it.z);
+    mesh.rotation.y = it.r;
+    if (it.tiltX) mesh.rotation.x = it.tiltX;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.infoKey = infoKey; pickables.push(mesh);
+    gCrib.add(mesh);
+
+    var img = new Image();
+    img.onload = function() {
+      var cut = prepStatueCanvas(img, !!it.flip);
+      var asp = (cut.width || 2) / (cut.height || 3);
+      mesh.scale.x = asp / 0.67;
+      var tex = new THREE.CanvasTexture(cut);
+      tex.anisotropy = 8;
+      mat.map = tex;
+      mat.needsUpdate = true;
+    };
+    img.src = rec.src;
+  });
+})();
+
+
+
+/* ============================================================================
+   COMPREHENSIVE 3D ARCHITECTURAL CAD DIMENSIONS (ALL 4 DIRECTIONS & LEVELS)
+   Toggleable via '📏 3D Measures', live-updating with Scale/Units/Cubit, clickable!
+   ============================================================================ */
+var dimBadges = [];
+var mDimLine = new THREE.LineBasicMaterial({ color: 0x7c4508, transparent: true, opacity: 0.88 });
+var mDimTick = new THREE.LineBasicMaterial({ color: 0xc98a22 });
+
+function makeDimBadgeTex(title, cubitsVal, prefix) {
+  var c = document.createElement("canvas"); c.width = 440; c.height = 112;
+  var ctx = c.getContext("2d");
+  // Rounded dark parchment-gold CAD callout pill
+  var r = 18, x = 4, y = 4, w = 432, h = 104;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  ctx.fillStyle = "rgba(24, 17, 10, 0.92)"; ctx.fill();
+  ctx.strokeStyle = "#e4b962"; ctx.lineWidth = 3.5; ctx.stroke();
+
+  var pfx = prefix || "";
+  var scaledStr = pfx + fmtLen(cubitsVal, true);
+  var fullStr = cubitsVal + " c  •  Full: " + fmtLen(cubitsVal, false);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "600 21px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  ctx.fillStyle = "#e6d3b1";
+  ctx.fillText(title, 220, 27);
+  ctx.font = "700 28px Georgia, 'Palatino Linotype', serif";
+  ctx.fillStyle = "#f6cf70";
+  ctx.fillText(scaledStr + "  (1:" + state.scale + ")", 220, 59);
+  ctx.font = "600 17px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  ctx.fillStyle = "#bfa882";
+  ctx.fillText(fullStr, 220, 88);
+  var tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function addDimLine(p1, p2, title, cubitsVal, infoKey, prefix, tickAxis, side, badgeW) {
+  var dg = new THREE.Group();
+  var v1 = new THREE.Vector3(p1[0], p1[1], p1[2]);
+  var v2 = new THREE.Vector3(p2[0], p2[1], p2[2]);
+  dg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v1, v2]), mDimLine));
+  var ta = tickAxis || ((Math.abs(p2[1] - p1[1]) > 0.5 && Math.abs(p2[0] - p1[0]) < 0.5 && Math.abs(p2[2] - p1[2]) < 0.5) ? "x" : "y");
+  var ts = 1.05;
+  [v1, v2].forEach(function(pt) {
+    var a = pt.clone(), b = pt.clone();
+    if (ta === "x") { a.x -= ts; b.x += ts; }
+    else if (ta === "z") { a.z -= ts; b.z += ts; }
+    else { a.y -= ts; b.y += ts; }
+    dg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), mDimTick));
+  });
+  var mid = v1.clone().add(v2).multiplyScalar(0.5);
+  // depthTest: true so solid stone walls & roofs naturally hide opposite-side labels (zero floating bleed-through!)
+  var mat = new THREE.SpriteMaterial({
+    map: makeDimBadgeTex(title, cubitsVal, prefix),
+    transparent: true, depthTest: true, depthWrite: true
+  });
+  var sp = new THREE.Sprite(mat);
+  sp.position.copy(mid);
+  sp.position.y += (ta === "y") ? 1.5 : 0.4;
+  var bw = badgeW || 11.2;
+  sp.scale.set(bw, bw * (112 / 440), 1);
+  if (infoKey) { sp.userData.infoKey = infoKey; pickables.push(sp); }
+  dg.add(sp);
+  gDimLines.add(dg);
+  dimBadges.push({ group: dg, sprite: sp, title: title, cubits: cubitsVal, prefix: prefix || "", side: side || "S" });
+}
+
+function refreshDimLabels() {
+  for (var i = 0; i < dimBadges.length; i++) {
+    var d = dimBadges[i];
+    if (d.sprite.material.map) d.sprite.material.map.dispose();
+    d.sprite.material.map = makeDimBadgeTex(d.title, d.cubits, d.prefix);
+    d.sprite.material.needsUpdate = true;
+  }
+}
+
+// --- 1. SOUTH (FRONT) DIMENSIONS — ONLY VISIBLE WHEN VIEWING FROM SOUTH / FRONT ---
+addDimLine([-56, Y0 + 1.4, 70],  [98, Y0 + 1.4, 70],    "Level 1 Total Length (E–W)",   154,  "lowerTerrace", "", "z", "S", 14.5);
+addDimLine([-1, Y1 + 1.6, 61.5], [25, Y1 + 1.6, 61.5],  "South Bastion Width",           26,  "lowerTerrace", "", "z", "S", 10.5);
+addDimLine([5, Y0 + 0.9, 73.5],  [19, Y0 + 0.9, 73.5],  "South Main Stairs Width",       14,  "lowerTerrace", "", "z", "S", 10.0);
+addDimLine([-48, Y1 + 2.0, 35.5],[88, Y1 + 2.0, 35.5],  "Level 2 Court Length (E–W)",   136,  "innerCourt",   "", "z", "S", 13.5);
+addDimLine([5.8, Y1 + 1.4, 44.5],[18.2, Y1 + 1.4, 44.5],"Inner South Stairs Width",      12.5,"innerCourt",   "", "z", "S",  9.8);
+addDimLine([-40, Y2 + 1.2, 15.8],[43, Y2 + 1.2, 15.8],  "Temple Podium Length",          83,  "podium",       "", "z", "S", 12.0);
+addDimLine([-30, Y3 + 34.4, 13], [30, Y3 + 34.4, 13],   "Temple Length (1 Kgs 6:2)",     60,  "hall",         "", "y", "S", 13.0);
+addDimLine([-30, Y_HH + 1.6, 11.8],[-10, Y_HH + 1.6, 11.8],"Holy of Holies (1 Kgs 6:20)",20,  "oracle",       "", "y", "S",  9.6);
+addDimLine([-33.5, Y_HH, 11.8],  [-33.5, Y_HH + 20, 11.8],"Holy of Holies H (1 Kgs 6:20)",20,"oracle",       "", "x", "S",  9.6);
+addDimLine([-10, Y3 + 2.4, 12.2],[30, Y3 + 2.4, 12.2],  "Holy Place Length (1 Kgs 6:17)",40,  "hall",         "", "y", "S", 11.0);
+addDimLine([30, Y3 + 33.2, 13],  [40, Y3 + 33.2, 13],   "Porch Depth (1 Kgs 6:3)",       10,  "porch",        "", "y", "S",  9.6);
+addDimLine([45, Y2 + 7.8, 20],   [55, Y2 + 7.8, 20],    "Molten Sea (1 Kgs 7:23)",       10,  "sea",          "Ø ","y", "S",  9.2);
+addDimLine([57, Y2, 20],         [57, Y2 + 5, 20],      "Molten Sea H (1 Kgs 7:23)",      5,  "sea",          "", "x", "S",  8.5);
+addDimLine([11.8, Y2 + 6.6, 19.8],[15.8, Y2 + 6.6, 19.8],"Bronze Stand (1 Kgs 7:27)",      4,  "stands",       "", "y", "S",  8.5);
+
+// --- 2. EAST (RIGHT) DIMENSIONS — ONLY VISIBLE WHEN VIEWING FROM EAST / RIGHT ---
+addDimLine([112, Y0 + 1.4, -42], [112, Y0 + 1.4, 48],   "Level 1 Total Width (N–S)",     90,  "lowerTerrace", "", "x", "E", 14.0);
+addDimLine([101, Y0, 48],        [101, Y1, 48],         "Level 1 Wall Height",            6.0,"lowerTerrace", "", "x", "E",  9.5);
+addDimLine([104.2, Y0 + 1.2, 4.5],[104.2, Y0 + 1.2, 19.5],"East Stairs Width",           15,  "lowerTerrace", "", "x", "E",  9.8);
+addDimLine([91.5, Y2 + 1.6, -34],[91.5, Y2 + 1.6, 31],  "Level 2 East Border Width",     65,  "innerCourt",   "", "x", "E", 12.5);
+addDimLine([80.5, Y2, 11],       [80.5, Y2 + 10, 11],   "Bronze Altar H (2 Chr 4:1)",    10,  "altar",        "", "x", "E",  9.5);
+addDimLine([75.2, Y2 + 1.0, 8.5],[75.2, Y2 + 1.0, 26.1],"Altar Ramp Run (Ex 20:26)",    17.6,"altar",        "", "x", "E", 10.0);
+addDimLine([45.5, Y2, 13],       [45.5, Y3, 13],        "Podium Elevation Height",        3.4,"podium",       "", "x", "E",  9.2);
+addDimLine([43.8, Y3, 12.8],     [43.8, Y3 + 30, 12.8], "Temple Height (1 Kgs 6:2)",     30,  "hall",         "", "x", "E", 11.2);
+addDimLine([43.5, Y3 + 33.0, -10],[43.5, Y3 + 33.0, 10],"Temple Width (1 Kgs 6:2)",      20,  "porch",        "", "x", "E", 10.8);
+addDimLine([44.5, Y3, 5.4],      [44.5, Y3 + 23, 5.4],  "Jachin & Boaz (1 Kgs 7:15–16)", 23,  "pillars",      "", "x", "E", 10.8);
+
+// --- 3. NORTH (BACK) DIMENSIONS — ONLY VISIBLE WHEN VIEWING FROM NORTH / BACK ---
+addDimLine([-56, Y1 + 4.4, -46], [98, Y1 + 4.4, -46],   "Level 1 North Wall Length",    154,  "lowerTerrace", "", "z", "N", 14.5);
+addDimLine([-48, Y2 + 4.8, -36.5],[88, Y2 + 4.8, -36.5],"Level 2 North Wall Length",    136,  "innerCourt",   "", "z", "N", 13.5);
+addDimLine([58, Y2 + 12.0, -11.5],[78, Y2 + 12.0, -11.5],"Bronze Altar W (2 Chr 4:1)",   20,  "altar",        "", "z", "N", 10.5);
+addDimLine([-30, Y3 + 34.4, -13],[30, Y3 + 34.4, -13],  "Temple Length (1 Kgs 6:2)",     60,  "hall",         "", "y", "N", 13.0);
+
+// --- 4. WEST (LEFT) DIMENSIONS — ONLY VISIBLE WHEN VIEWING FROM WEST / LEFT ---
+addDimLine([-61, Y0 + 1.4, -42], [-61, Y0 + 1.4, 48],   "Level 1 West Wall Width",       90,  "lowerTerrace", "", "x", "W", 14.0);
+addDimLine([-52, Y2 + 1.6, -34], [-52, Y2 + 1.6, 31],   "Level 2 Court Width (N–S)",     65,  "innerCourt",   "", "x", "W", 12.5);
+addDimLine([-50.5, Y1, 31],      [-50.5, Y2, 31],       "Level 2 Wall Height",            6.2,"innerCourt",   "", "x", "W",  9.5);
+addDimLine([-42, Y3, -10],       [-42, Y3 + 15.0, -10], "Side Chambers (1 Kgs 6:10)",    15,  "sideChambers", "", "x", "W", 10.8);
+
+/* ============================================================================
+   FREE 360° ORBIT + LEFT/RIGHT/FWD/BACK/UP/DOWN PAN + DOUBLE-CLICK FOCUS
+   ============================================================================ */
+var camTarget = new THREE.Vector3(16, Y2 + 8, 8);
+var camSph = { radius: 182, theta: 0.44, phi: 1.04 };
+var goalTarget = camTarget.clone();
+var goalSph = { radius: camSph.radius, theta: camSph.theta, phi: camSph.phi };
+
+var PRESETS = {
+  infographic: { t: [16, Y2 + 8, 8],      r: 182, th: 0.44, ph: 1.04 },
+  inside:      { t: [-6, Y3 + 5.5, 0],    r: 14,  th: 1.57, ph: 1.48 },
+  crib:        { t: [-6,  Y_HH + 10, 4],  r: 68,  th: 0.22, ph: 1.24 },
+  oracle:      { t: [-20, Y_HH + 7, 0],   r: 36,  th: 0.48, ph: 1.18 },
+  nave:        { t: [10, Y3 + 11, 0],     r: 52,  th: 0.35, ph: 1.22 },
+  porch:       { t: [41, Y3 + 13, 0],     r: 54,  th: 0.92, ph: 1.16 },
+  altar:       { t: [68, Y2 + 6, 4],      r: 56,  th: 0.56, ph: 1.08 },
+  sea:         { t: [50, Y2 + 4, 20],     r: 28,  th: 0.52, ph: 1.12 },
+  gates:       { t: [12, Y1 + 6, 42],     r: 78,  th: 0.32, ph: 1.10 },
+  chambers:    { t: [-22, Y3 + 12, -10],  r: 68,  th: -2.42, ph: 1.12 },
+  top:         { t: [16, Y2 + 4, 4],      r: 230, th: 0.02, ph: 0.16 }
+};
+
+function goPreset(name) {
+  var p = PRESETS[name]; if (!p) return;
+  goalTarget.set(p.t[0], p.t[1], p.t[2]);
+  goalSph.radius = p.r; goalSph.theta = p.th; goalSph.phi = p.ph;
+  document.querySelectorAll(".cam-btn").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-preset") === name);
+  });
+}
+
+var dragMode = 0, prevX = 0, prevY = 0, moved = false;
+var navMode = "rotate";
+var spaceDown = false, activeKeys = {}, activeHoldMove = null;
+var dom = renderer.domElement;
+
+function panRelative(rightAmt, fwdAmt, upAmt) {
+  var right = new THREE.Vector3(Math.cos(camSph.theta), 0, -Math.sin(camSph.theta));
+  var fwd   = new THREE.Vector3(-Math.sin(camSph.theta), 0, -Math.cos(camSph.theta));
+  if (rightAmt) goalTarget.addScaledVector(right, rightAmt);
+  if (fwdAmt)   goalTarget.addScaledVector(fwd, fwdAmt);
+  if (upAmt)    goalTarget.y = Math.max(0, Math.min(90, goalTarget.y + upAmt));
+}
+
+function setNavMode(m) {
+  navMode = m;
+  var btn = document.getElementById("navModeBtn");
+  if (btn) btn.textContent = (m === "move") ? "✋ Mode: Move (Pan)" : "🔄 Mode: Rotate";
+  dom.classList.toggle("pan-mode", m === "move");
+}
+document.getElementById("navModeBtn").addEventListener("click", function(){
+  setNavMode(navMode === "rotate" ? "move" : "rotate");
+});
+
+dom.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+dom.addEventListener("pointerdown", function(e){
+  var wantsPan = (navMode === "move" || e.button === 2 || e.button === 1 || e.shiftKey || spaceDown);
+  dragMode = wantsPan ? 2 : 1;
+  prevX = e.clientX; prevY = e.clientY; moved = false;
+});
+window.addEventListener("pointerup", function(){ dragMode = 0; activeHoldMove = null; });
+window.addEventListener("pointermove", function(e){
+  if (dragMode === 1) {
+    var dx = e.clientX - prevX, dy = e.clientY - prevY;
+    if (Math.hypot(dx, dy) > 3) moved = true;
+    goalSph.theta -= dx * 0.0065;
+    goalSph.phi = Math.max(0.06, Math.min(2.55, goalSph.phi - dy * 0.0055));
+    prevX = e.clientX; prevY = e.clientY;
+  } else if (dragMode === 2) {
+    var dx2 = e.clientX - prevX, dy2 = e.clientY - prevY;
+    if (Math.hypot(dx2, dy2) > 3) moved = true;
+    var spd = goalSph.radius * 0.00145;
+    panRelative(-dx2 * spd, 0, dy2 * spd * 0.85);
+    prevX = e.clientX; prevY = e.clientY;
+  }
+});
+
+// Double-click any point on the model to fly right inside & rotate around that exact spot!
+dom.addEventListener("dblclick", function(e){
+  var r = dom.getBoundingClientRect();
+  mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  var hits = raycaster.intersectObjects(pickables, false);
+  for (var i = 0; i < hits.length; i++) {
+    var o = hits[i].object, vis = true, p = o;
+    while (p) { if (!p.visible) { vis = false; break; } p = p.parent; }
+    if (vis) {
+      goalTarget.copy(hits[i].point);
+      goalSph.radius = Math.max(5, Math.min(goalSph.radius * 0.45, 22));
+      break;
+    }
+  }
+});
+
+dom.addEventListener("wheel", function(e){
+  e.preventDefault();
+  if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15) {
+    panRelative(e.deltaX * Math.max(8, goalSph.radius) * 0.0016, 0, 0);
+  } else {
+    var dir = Math.sign(e.deltaY);
+    var zoomStep = e.ctrlKey ? (e.deltaY * 0.01) : (dir * 0.09);
+    // If already close and scrolling IN, glide smoothly forward right inside the building!
+    if (zoomStep < 0 && goalSph.radius <= 6.5) {
+      var lookDir = new THREE.Vector3();
+      camera.getWorldDirection(lookDir);
+      goalTarget.addScaledVector(lookDir, 2.2);
+    } else {
+      goalSph.radius = Math.max(1.5, Math.min(340, goalSph.radius * (1 + zoomStep)));
+    }
+  }
+}, { passive: false });
+
+window.addEventListener("keydown", function(e){
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) return;
+  if (e.code === "Space") { spaceDown = true; dom.classList.add("pan-mode"); }
+  var k = e.key.toLowerCase();
+  if (["arrowleft","arrowright","arrowup","arrowdown","a","d","w","s","q","e","pageup","pagedown"].indexOf(k) !== -1) {
+    activeKeys[k] = true;
+    if (k.indexOf("arrow") === 0 || k.indexOf("page") === 0) e.preventDefault();
+  }
+});
+window.addEventListener("keyup", function(e){
+  if (e.code === "Space") { spaceDown = false; if (navMode !== "move") dom.classList.remove("pan-mode"); }
+  delete activeKeys[e.key.toLowerCase()];
+});
+
+document.querySelectorAll(".mv-btn").forEach(function(btn){
+  var act = btn.getAttribute("data-move");
+  if (act === "reset") {
+    btn.addEventListener("click", function(){ goPreset("infographic"); });
+  } else {
+    btn.addEventListener("pointerdown", function(e){ e.stopPropagation(); activeHoldMove = act; });
+    btn.addEventListener("pointerleave", function(){ if (activeHoldMove === act) activeHoldMove = null; });
+  }
+});
+
+/* ============================================================================
+   HOVER TOOLTIP, INSPECTOR & SPEC SHEET
+   ============================================================================ */
+var raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2();
+var tooltip = document.getElementById("tooltip"), hoveredKey = null;
+
+function renderInspector(key) {
+  var it = INFO[key] || INFO.oracle;
+  document.getElementById("infoTag").textContent = it.tag;
+  document.getElementById("infoTitle").textContent = it.name;
+  document.getElementById("infoVerse").textContent = it.verse;
+  document.getElementById("infoDesc").textContent = it.desc;
+  document.getElementById("infoNote").innerHTML = "<b>NRSV-CE &amp; Build Note:</b> " + it.note;
+  document.getElementById("infoDims").innerHTML =
+    '<div class="dim-row"><span>Level</span><span>' + it.level + '</span></div>' +
+    '<div class="dim-row"><span>Biblical Cubits</span><span>' + fmtCubits(it.cubits) + '</span></div>' +
+    '<div class="dim-row"><span>Full Biblical Size</span><span>' + fmtDimSummary(it.cubits, false) + '</span></div>' +
+    '<div class="dim-row"><span>Church Build (1:' + state.scale + ')</span><span>' + fmtDimSummary(it.cubits, true) + '</span></div>';
+}
+
+function updateScaleSummary() {
+  document.getElementById("scaleSummary").innerHTML =
+    '<b>Temple Sanctuary (60×20×30c):</b><br>' +
+    fmtLen(60, true) + ' L × ' + fmtLen(20, true) + ' W × ' + fmtLen(30, true) + ' H<br>' +
+    '<b>Full 4-Level Footprint &amp; Height:</b><br>' +
+    fmtLen(154, true) + ' L × ' + fmtLen(90, true) + ' W × ' + fmtLen(48.7, true) + ' H';
+  renderInspector(state.lockedKey);
+  refreshDimLabels();
+}
+
+dom.addEventListener("pointermove", function(e){
+  if (dragMode !== 0) { tooltip.style.display = "none"; return; }
+  var r = dom.getBoundingClientRect();
+  mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  var hits = raycaster.intersectObjects(pickables, false), hitKey = null;
+  for (var i = 0; i < hits.length; i++) {
+    var o = hits[i].object, vis = true, p = o;
+    while (p) { if (!p.visible) { vis = false; break; } p = p.parent; }
+    if (vis && o.userData.infoKey) { hitKey = o.userData.infoKey; break; }
+  }
+  hoveredKey = hitKey;
+  if (hitKey && INFO[hitKey]) {
+    var it = INFO[hitKey];
+    document.getElementById("ttName").textContent = it.name;
+    document.getElementById("ttVerse").textContent = it.verse;
+    document.getElementById("ttDim").textContent = fmtCubits(it.cubits) + " → Build 1:" + state.scale + ": " + fmtDimSummary(it.cubits, true);
+    tooltip.style.display = "block";
+    tooltip.style.left = Math.min(window.innerWidth - 310, e.clientX + 16) + "px";
+    tooltip.style.top = Math.min(window.innerHeight - 108, e.clientY + 14) + "px";
+  } else {
+    tooltip.style.display = "none";
+  }
+});
+
+dom.addEventListener("click", function(){
+  if (!moved && hoveredKey && INFO[hoveredKey]) { state.lockedKey = hoveredKey; renderInspector(hoveredKey); }
+});
+
+document.getElementById("dimsBtn").addEventListener("click", function(){
+  state.showDims = !state.showDims; gDimLines.visible = state.showDims; this.classList.toggle("active", state.showDims);
+});
+document.getElementById("toggleLeftBtn").addEventListener("click", function(){
+  document.getElementById("leftPanel").classList.toggle("collapsed-left");
+});
+document.getElementById("toggleRightBtn").addEventListener("click", function(){
+  document.getElementById("rightPanel").classList.toggle("collapsed-right");
+});
+document.querySelectorAll(".layer-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var k = btn.getAttribute("data-layer");
+    layers[k] = !layers[k];
+    btn.setAttribute("aria-pressed", layers[k] ? "true" : "false");
+    if (layerGroups[k]) layerGroups[k].visible = layers[k];
+  });
+});
+document.querySelectorAll(".cam-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){ goPreset(btn.getAttribute("data-preset")); });
+});
+document.getElementById("scaleSel").addEventListener("change", function(){ state.scale = Number(this.value); updateScaleSummary(); });
+document.getElementById("unitSel").addEventListener("change", function(){ state.unit = this.value; updateScaleSummary(); });
+document.getElementById("cubitSel").addEventListener("change", function(){ state.cubitM = Number(this.value); updateScaleSummary(); });
+
+function populateSpecTable() {
+  document.getElementById("specMeta").textContent =
+    "Build Scale: 1:" + state.scale + " • Units: " + (state.unit === "metric" ? "Metric" : "Imperial") +
+    " • Cubit Standard: " + (state.cubitM === 0.525 ? "Royal Cubit (52.5 cm)" : "Standard Cubit (45.0 cm, NRSV-CE)") +
+    " • Reference: Catholic Bible NRSV-CE (1 Kings 6–7; 2 Chronicles 3–4; Exodus 20:26)";
+  var tb = document.getElementById("specTbody"); tb.innerHTML = "";
+  SPEC_ORDER.forEach(function(k){
+    var it = INFO[k], tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td><b>" + it.name + "</b></td><td>" + it.level + "</td>" +
+      "<td>" + fmtCubits(it.cubits) + "<br><span style='color:#bfa984'>" + fmtDimSummary(it.cubits, false) + "</span></td>" +
+      "<td><b style='color:#e4b962'>" + fmtDimSummary(it.cubits, true) + "</b></td>" +
+      "<td><i>" + it.verse + "</i> — " + it.note + "</td>";
+    tb.appendChild(tr);
+  });
+}
+document.getElementById("specBtn").addEventListener("click", function(){ populateSpecTable(); document.getElementById("modalWrap").style.display = "flex"; });
+document.getElementById("closeModalBtn").addEventListener("click", function(){ document.getElementById("modalWrap").style.display = "none"; });
+document.getElementById("modalWrap").addEventListener("click", function(e){ if (e.target === this) this.style.display = "none"; });
+document.getElementById("printSpecBtn").addEventListener("click", function(){
+  document.body.classList.remove("printing-concept");
+  window.print();
+});
+document.getElementById("copySpecBtn").addEventListener("click", function(){
+  var lines = ["King Solomon's Temple — Architectural Spec Sheet (NRSV-CE, 1:" + state.scale + ")"];
+  SPEC_ORDER.forEach(function(k){
+    var it = INFO[k];
+    lines.push(it.name + " | " + it.level + " | " + fmtCubits(it.cubits) + " | Build: " + fmtDimSummary(it.cubits, true) + " | " + it.verse);
+  });
+  if (navigator.clipboard) navigator.clipboard.writeText(lines.join("\n"));
+  this.textContent = "✓ Copied!";
+  var self = this; setTimeout(function(){ self.textContent = "📋 Copy Table Text"; }, 1800);
+});
+
+document.getElementById("conceptBtn").addEventListener("click", function(){ document.getElementById("conceptModalWrap").style.display = "flex"; });
+document.getElementById("closeConceptBtn").addEventListener("click", function(){ document.getElementById("conceptModalWrap").style.display = "none"; });
+document.getElementById("conceptModalWrap").addEventListener("click", function(e){ if (e.target === this) this.style.display = "none"; });
+document.getElementById("printConceptBtn").addEventListener("click", function(){
+  document.body.classList.add("printing-concept");
+  window.print();
+  setTimeout(function(){ document.body.classList.remove("printing-concept"); }, 400);
+});
+document.getElementById("copyConceptBtn").addEventListener("click", function(){
+  var el = document.getElementById("conceptBody");
+  var txt = "DIOCESE OF KARWAR — GOLDEN JUBILEE CHRISTMAS CRIB (1976–2026)\nKing Solomon's Temple — Concept & Symbolism (NRSV-CE)\n\n" + (el ? el.innerText.trim() : "");
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  this.textContent = "✓ Copied!";
+  var self = this; setTimeout(function(){ self.textContent = "📋 Copy Concept Text"; }, 1800);
+});
+
+var compassNeedle = document.getElementById("compassNeedle");
+var clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  var t = clock.getElapsedTime();
+
+  var kSpd = Math.max(0.32, goalSph.radius * 0.012);
+  if (activeKeys["arrowleft"]  || activeKeys["a"] || activeHoldMove === "left")  panRelative(-kSpd, 0, 0);
+  if (activeKeys["arrowright"] || activeKeys["d"] || activeHoldMove === "right") panRelative( kSpd, 0, 0);
+  if (activeKeys["arrowup"]    || activeKeys["w"] || activeHoldMove === "fwd")   panRelative(0,  kSpd, 0);
+  if (activeKeys["arrowdown"]  || activeKeys["s"] || activeHoldMove === "back")  panRelative(0, -kSpd, 0);
+  if (activeKeys["e"] || activeKeys["pageup"]   || activeHoldMove === "up")   panRelative(0, 0,  kSpd * 0.65);
+  if (activeKeys["q"] || activeKeys["pagedown"] || activeHoldMove === "down") panRelative(0, 0, -kSpd * 0.65);
+  if (activeHoldMove === "zoomIn") {
+    if (goalSph.radius <= 6.5) {
+      var ld = new THREE.Vector3(); camera.getWorldDirection(ld);
+      goalTarget.addScaledVector(ld, 0.55);
+    } else {
+      goalSph.radius = Math.max(1.5, goalSph.radius * 0.972);
+    }
+  }
+  if (activeHoldMove === "zoomOut") goalSph.radius = Math.min(340, goalSph.radius * 1.028);
+
+  camTarget.lerp(goalTarget, 0.1);
+  camSph.radius += (goalSph.radius - camSph.radius) * 0.1;
+  camSph.theta  += (goalSph.theta  - camSph.theta)  * 0.1;
+  camSph.phi    += (goalSph.phi    - camSph.phi)    * 0.1;
+  var halfPi = Math.PI / 2;
+  function floorHeightAt(x, z) {
+    if (layers.level3 && x >= -41 && x <= 44 && z >= -20 && z <= 14) {
+      return (x < -9.5 && z >= -11 && z <= 11) ? Y_HH : Y3;
+    }
+    if (layers.level2 && x >= -49 && x <= 89 && z >= -35 && z <= 32) return Y2;
+    if (layers.level1 && x >= -57 && x <= 99 && z >= -43 && z <= 50) return Y1;
+    return Y0;
+  }
+
+  var camX, camY, camZ, lookY = camTarget.y;
+  if (camSph.phi <= halfPi) {
+    camX = camTarget.x + camSph.radius * Math.sin(camSph.phi) * Math.sin(camSph.theta);
+    camZ = camTarget.z + camSph.radius * Math.sin(camSph.phi) * Math.cos(camSph.theta);
+    var minY = floorHeightAt(camX, camZ) + 2.2;
+    camY = Math.max(minY, camTarget.y + camSph.radius * Math.cos(camSph.phi));
+  } else {
+    var upAng = Math.min(1.02, camSph.phi - halfPi);
+    var hDist = camSph.radius * Math.cos(upAng * 0.35);
+    camX = camTarget.x + hDist * Math.sin(camSph.theta);
+    camZ = camTarget.z + hDist * Math.cos(camSph.theta);
+    var minY2 = floorHeightAt(camX, camZ) + 2.2;
+    camY = Math.max(minY2, camTarget.y);
+    lookY = camY + Math.max(12, camSph.radius) * Math.tan(upAng) * 0.78;
+  }
+  camera.position.set(camX, camY, camZ);
+  camera.lookAt(camTarget.x, lookY, camTarget.z);
+  compassNeedle.style.transform = "rotate(" + ((camSph.theta - Math.PI/2) * 180 / Math.PI) + "deg)";
+
+  // Directional side-aware visibility: show ONLY the dimensions on the side(s) you are actually viewing!
+  if (gDimLines.visible) {
+    var vx = camera.position.x - 20, vz = camera.position.z - 0;
+    var vlen = Math.hypot(vx, vz) || 1;
+    var nx = vx / vlen, nz = vz / vlen;
+    var isOverhead = camera.position.y > 95;
+    for (var di = 0; di < dimBadges.length; di++) {
+      var db = dimBadges[di];
+      var show = isOverhead;
+      if (!show) {
+        if (db.side === "S") show = (nz > 0.18);
+        else if (db.side === "N") show = (nz < -0.18);
+        else if (db.side === "E") show = (nx > 0.18);
+        else if (db.side === "W") show = (nx < -0.18);
+      }
+      db.group.visible = show;
+    }
+  }
+
+  for (var i = 0; i < smokePuffs.length; i++) {
+    var sp = smokePuffs[i];
+    if (sp.type === "flame") {
+      sp.obj.scale.y = 0.82 + Math.sin(t * 9.5 + sp.idx * 1.7) * 0.24;
+      sp.obj.position.y = sp.baseY + Math.sin(t * 8.0 + sp.idx) * 0.14;
+    } else {
+      var cyc = ((t * 0.42 + sp.idx * 0.2) % 1.0);
+      sp.obj.position.y = sp.baseY + cyc * sp.maxH;
+      sp.obj.scale.setScalar(0.75 + cyc * 1.35);
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", function(){
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+updateScaleSummary();
+animate();
+})();
+</script>
+</body>
+</html>
